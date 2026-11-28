@@ -23,6 +23,7 @@ type GH interface {
 	CommentPR(ctx context.Context, number int, body string) error
 	Issues(ctx context.Context, label string) ([]gh.Issue, error)
 	PRs(ctx context.Context, base string) ([]gh.PR, error)
+	MergedPRs(ctx context.Context) ([]gh.PR, error)
 	IssueClosed(ctx context.Context, number int) (bool, error)
 	MoveStatus(ctx context.Context, number int, from, to string) error
 	CloseIssue(ctx context.Context, number int) error

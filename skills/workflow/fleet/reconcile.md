@@ -23,10 +23,22 @@ it was show up as `promoted #N`; a ticket with another open blocker stays in bac
 
 ## 2. Clean up
 
-Run `tp remove <branch> --merged` for each branch on that line, and for no others. Skip any
-worktree that is dirty. `tp remove` is the only teardown reconcile runs. Whatever a worktree
-started beyond its checkout (services, caches, data) is the repo's to clean up in its treepad
-remove hook, so fleet never names a technology.
+```bash
+fleet cleanup
+```
+
+It considers every worktree in the repo, not only the label's tickets. It removes one only when its
+PR is `MERGED` on GitHub and the local branch tip equals the PR's head commit, so a squash merge
+qualifies and an extra local commit blocks removal. Files `.treepad.toml` copies in are handled
+specially: `node_modules/` is ignored; `docs/plans/`, `docs/prds/`, `.env*`,
+`.claude/settings.local.json` and `.vscode/*` are ignored when byte-identical to the main checkout
+and block removal when they differ. Any other modified, deleted or untracked file blocks removal.
+
+Removal goes through `tp remove`, so the repo's treepad remove hooks still fire (whatever a worktree
+started beyond its checkout is the repo's to clean up there; fleet never names a technology), then
+the local branch is deleted. It prints one line per worktree: `removed <branch>` or
+`refused <branch>: <reason>`, the reason being the files that differ or the extra commits. Keep the
+output for the report.
 
 ## 3. Check completed slices
 
@@ -108,7 +120,7 @@ for a label.
 
 Report to the user in this order: tickets closed, tickets promoted, tickets needing a decision
 (`closed-unmerged`, `no-pr`), slices checked with each journey's result, `journey-fail` tickets
-filed, journeys needing human eyes, journeys not run, worktrees removed, and the feature PR's URL and the metrics row
+filed, journeys needing human eyes, journeys not run, worktrees removed, each refused worktree with its reason, and the feature PR's URL and the metrics row
 written, if step 4 raised or found a PR.
 
 If the line was `finished`, stop there. Otherwise end by telling them to `/clear` and run

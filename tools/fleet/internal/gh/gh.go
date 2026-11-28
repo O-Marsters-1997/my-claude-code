@@ -26,6 +26,7 @@ type Issue struct {
 type PR struct {
 	Number      int       `json:"number"`
 	HeadRefName string    `json:"headRefName"`
+	HeadRefOid  string    `json:"headRefOid"`
 	IsDraft     bool      `json:"isDraft"`
 	Body        string    `json:"body"`
 	State       string    `json:"state"`
@@ -106,6 +107,16 @@ func (Client) PRs(ctx context.Context, base string) ([]PR, error) {
 	var prs []PR
 	if err := decode(ctx, &prs, args); err != nil {
 		return nil, fmt.Errorf("list pull requests: %w", err)
+	}
+	return prs, nil
+}
+
+func (Client) MergedPRs(ctx context.Context) ([]PR, error) {
+	args := []string{"pr", "list", "--state", "merged", "--limit", "1000",
+		"--json", "number,headRefName,headRefOid,state"}
+	var prs []PR
+	if err := decode(ctx, &prs, args); err != nil {
+		return nil, fmt.Errorf("list merged pull requests: %w", err)
 	}
 	return prs, nil
 }

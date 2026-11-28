@@ -9,6 +9,7 @@ func Router() []*cli.Command {
 		hotspotsCommand(),
 		landCommand(),
 		reconcileCommand(),
+		cleanupCommand(),
 		metricsCommand(),
 	}
 }
