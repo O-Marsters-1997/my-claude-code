@@ -12,7 +12,7 @@ import (
 func reconcileCommand() *cli.Command {
 	return &cli.Command{
 		Name:      "reconcile",
-		Usage:     "close merged tickets, promote unblocked ones, write state.md; prints finished|unfinished then the merged branches for tp remove --merged",
+		Usage:     "close merged tickets, promote unblocked ones, write state.md; prints finished|unfinished then the merged branches",
 		ArgsUsage: "<label>",
 		Flags: []cli.Flag{
 			&cli.StringFlag{Name: "state", Required: true, Usage: "path to write state.md"},
