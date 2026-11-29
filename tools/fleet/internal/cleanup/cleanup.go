@@ -48,7 +48,8 @@ func Run(ctx context.Context, d deps.Deps, in Input) error {
 			continue
 		}
 		if err := remove(ctx, d, in.Dir, wt.branch); err != nil {
-			return err
+			fmt.Fprintf(d.Out, "refused %s: %v\n", wt.branch, err)
+			continue
 		}
 		fmt.Fprintf(d.Out, "removed %s\n", wt.branch)
 	}
@@ -191,7 +192,7 @@ func sameBytes(a, b string) bool {
 
 func remove(ctx context.Context, d deps.Deps, dir, branch string) error {
 	quoted := "'" + strings.ReplaceAll(branch, "'", `'\''`) + "'"
-	if _, err := d.Sh.Run(ctx, dir, "tp remove --force --merged "+quoted); err != nil {
+	if _, err := d.Sh.Run(ctx, dir, "tp remove --merged "+quoted); err != nil {
 		return fmt.Errorf("remove worktree %s: %w", branch, err)
 	}
 	if _, err := d.Git.Run(ctx, dir, nil, "rev-parse", "--verify", "--quiet", "refs/heads/"+branch); err != nil {
