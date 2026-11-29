@@ -3,6 +3,7 @@ package cleanup_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,8 +29,23 @@ type tpRemoveShell struct {
 	removed []string
 }
 
+type failingShell struct {
+	deps.Shell
+	command string
+}
+
+func (s failingShell) Run(ctx context.Context, dir, command string) ([]byte, error) {
+	if command == s.command {
+		return nil, errors.New("tp remove failed")
+	}
+	return s.Shell.Run(ctx, dir, command)
+}
+
 func (s *tpRemoveShell) Run(_ context.Context, dir, command string) ([]byte, error) {
-	branch := strings.Trim(strings.TrimPrefix(command, "tp remove --force --merged "), "'")
+	if strings.Contains(command, "--force") {
+		return nil, errors.New("option force cannot be set along with option merged")
+	}
+	branch := strings.Trim(strings.TrimPrefix(command, "tp remove --merged "), "'")
 	s.removed = append(s.removed, branch)
 	return nil, exec.Command("git", "-C", dir, "worktree", "remove", "--force", s.repo+"-"+branch).Run()
 }
@@ -95,7 +111,7 @@ func run(t *testing.T, r repo, prs ...gh.PR) (string, *tpRemoveShell) {
 	sh := &tpRemoveShell{repo: r.main}
 	d := deps.Deps{Git: gitExec{}, GH: fakeGH{merged: prs}, Sh: sh, Out: &out}
 	if err := cleanup.Run(context.Background(), d, cleanup.Input{Dir: r.main}); err != nil {
-		t.Fatalf("Run() = %v", err)
+		t.Fatalf("Run() = %v, want nil", err)
 	}
 	return out.String(), sh
 }
@@ -125,6 +141,21 @@ func TestRun_removes(t *testing.T) {
 		out, _ := run(t, r, r.pr("issue-2/b"))
 		if want := "removed issue-2/b\n"; out != want {
 			t.Errorf("out = %q, want %q", out, want)
+		}
+	})
+
+	t.Run("a failing tp remove is refused and the pass continues", func(t *testing.T) {
+		r := newRepo(t, "issue-4/x", "issue-5/y")
+		var out bytes.Buffer
+		sh := failingShell{Shell: &tpRemoveShell{repo: r.main}, command: "tp remove --merged 'issue-4/x'"}
+		prs := []gh.PR{r.pr("issue-4/x"), r.pr("issue-5/y")}
+		d := deps.Deps{Git: gitExec{}, GH: fakeGH{merged: prs}, Sh: sh, Out: &out}
+		if err := cleanup.Run(context.Background(), d, cleanup.Input{Dir: r.main}); err != nil {
+			t.Fatalf("Run() = %v, want nil", err)
+		}
+		want := "refused issue-4/x: remove worktree issue-4/x: tp remove failed\nremoved issue-5/y\n"
+		if out.String() != want {
+			t.Errorf("out = %q, want %q", out.String(), want)
 		}
 	})
 }
