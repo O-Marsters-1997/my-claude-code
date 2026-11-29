@@ -42,11 +42,12 @@ output for the report.
 
 ## 3. Check completed slices
 
-Run this before step 4 so a failing journey is filed before the feature PR goes up.
-
-Skip this step if the user's request says to skip journeys in any wording: `--no-journeys`, "no
-journeys", "skip journeys", "without journeys", "don't run the journeys". Still work out
-which slices completed, and list their journeys as not run in the report.
+Run this step only if the user's request passes `--journeys` (or asks to run the journeys), and
+before step 4 so a failing journey is filed before the feature PR goes up. Otherwise run no
+journeys and put one `journeys not run` line in the report. Journeys are opt-in because they launch
+the app and judge prose, which is slow, costly and flaky, and a false `journey-fail` ticket blocks
+the feature PR. A journey worth keeping belongs in a txtar e2e test written at plan time, which CI
+runs.
 
 Read the bodies with `gh issue list --label "<label>" --state all --json number,body,state`. A slice is
 complete when every ticket carrying the same `Slice: <n>` line is closed and merged (a
