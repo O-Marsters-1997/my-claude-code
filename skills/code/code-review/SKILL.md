@@ -5,7 +5,7 @@ description: >
   "review since X". Reviews changes since a fixed point (commit, branch, tag, or merge-base)
   along two parallel axes — Standards (does this follow the repo's documented coding standards?)
   and Contract (does this match the ticket and the feature's frozen contract?) — reported side by side.
-  Also defines the Journey axis, which /fleet reconcile applies to a completed slice. For
+  Also defines the Journey axis, which /fleet reconcile applies to a completed slice on request. For
   whole-system design assessment rather than a diff, use architecture-review.
 ---
 
