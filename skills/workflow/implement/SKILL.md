@@ -88,6 +88,9 @@ commands; anything not listed is left to CI. Without the file, behave as above.
 Don't invoke code-simplifier after each individual edit. Load `code-simplifier` once near the end
 of the change, right before code-review.
 
+If the change touches frontend code, run `references/frontend-verification.md` before the review
+gate: a passing typecheck does not show the runtime reactivity defects the browser reports.
+
 Before committing or reporting a reviewed result, follow `references/review-gate.md` for the
 independent review and failure path.
 

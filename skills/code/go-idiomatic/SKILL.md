@@ -34,8 +34,6 @@ Route to the right reference before reading further:
 | Scaffolding a Go HTTP client for a third-party API, writing a `NewXxxClient`, or attaching auth to outbound HTTP calls | `references/http-client.md` |
 | Shelling out with `os/exec` to `git`, `gh` or another CLI, parsing its `--json` output, faking it in tests | `references/exec.md` |
 | Storing data in SQL: store package boundary, transactions, NULLs, constraint errors, pool setup | `references/database.md` |
-| Rendering `html/template` for htmx: page vs fragment vs redirect, `HX-*` headers, `.tmpl` files | the `htmx-go-templates` skill |
-
 ---
 
 ## Errors and Logging
