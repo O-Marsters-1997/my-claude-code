@@ -1,7 +1,7 @@
 # Solid 2.0 differences
 
-Read only when the repo is on `solid-js@2.x` or depends on `@solidjs/web`. Solid 2.0 is stable
-(2.0.4 at the time of writing). This file lists what changes relative to the 1.x guidance. Solid's
+Read only when the repo is on `solid-js@2.x` or depends on `@solidjs/web`. Solid 2.0 is stable.
+This file lists what changes relative to the 1.x guidance. Solid's
 own guidance ships in the installed packages and tracks the installed version, so read it there
 rather than from this file when a detail matters:
 
@@ -54,5 +54,5 @@ A codemod exists: https://github.com/solidjs-community/solid-migration-assistant
 `on={dep}` to re-show it). SolidStart is retired: do not add it to a Solid 2 repo, and do not look
 for a "start mode". Server code lives in whatever backend the repo already has.
 
-The router's `query`/`createAsync` have no confirmed 2.0 mapping yet; in core, async memos plus
-`action`/`refresh` cover the same ground. Follow whatever the repo's router version exports.
+In core, async memos plus `action`/`refresh` replace the router's `query`/`createAsync`. Follow
+whatever the repo's router version exports.
