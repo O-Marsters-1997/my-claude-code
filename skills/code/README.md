@@ -7,7 +7,7 @@ load side by side. This file is the map for humans working on them.
 ## Installing
 
 Install the ones that match your stack. Nothing breaks if you skip one, but a standards skill
-that names a partner (`htmx-go-templates` → `go-idiomatic`) works best with the partner installed.
+that names a partner (`go-testing` → `go-idiomatic`) works best with the partner installed.
 
 ```
 npx skills add O-Marsters-1997/my-claude-code --skill <name> -g -y
@@ -36,9 +36,8 @@ plain feature requests ("add an endpoint", "style this") and stay out of each ot
 
 | Skill | Fires on | Loads alongside |
 |---|---|---|
-| `go-idiomatic` | any `.go`, `go.mod`, Go named in the prompt | `go-testing`, `tdd`, `htmx-go-templates`, `goquery-parsing` |
+| `go-idiomatic` | any `.go`, `go.mod`, Go named in the prompt | `go-testing`, `tdd`, `goquery-parsing` |
 | `go-testing` | `_test.go`, `go test`, fakes, golden files, fuzzing, testcontainers | `go-idiomatic`, `tdd` |
-| `htmx-go-templates` | `.tmpl`/`.gohtml`, `hx-*` attributes, `HX-*` headers, a handler calling `ExecuteTemplate` | `go-idiomatic` |
 | `goquery-parsing` | writing a Go HTML parser with goquery | `go-idiomatic` |
 | `frontend-best-practices` | `.tsx`/`.jsx`/`.vue`/`.svelte`, components, hooks | `tailwind-shadcn` |
 | `tailwind-shadcn` | `class=`/`className=` edits, `components/ui/` | `frontend-best-practices` |
@@ -53,10 +52,6 @@ Install `swift-ios` with `npx skills add O-Marsters-1997/my-claude-code --skill 
 
 Boundaries that keep them from colliding:
 
-- **Server templates vs components.** `hx-*` in a Go template routes to `htmx-go-templates`;
-  `frontend-best-practices` covers React and Solid only and says so in its framework detection.
-- **Go language vs Go web rendering.** `go-idiomatic` owns style, errors and concurrency;
-  it routes `html/template` + htmx work to `htmx-go-templates` from its reference table.
 - **Go code vs Go tests.** `go-testing` owns how tests are written, including test databases
   through its `pgtest` helper, and always applies to a `_test.go`. A repo's `testing-policy`
   decides what to test: the kinds of test, what each is worth, and reusable patterns. It never

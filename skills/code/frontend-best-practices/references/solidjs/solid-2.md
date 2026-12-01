@@ -1,12 +1,17 @@
 # Solid 2.0 differences
 
-Read only when the repo is on `solid-js@2.x` or depends on `@solidjs/web`. As of September 2026 Solid
-2.0 is a release candidate: the API is declared frozen but not yet `latest` on npm. This file lists
-what changes relative to the 1.x guidance; when a detail matters, confirm it in the migration guide:
-https://github.com/solidjs/solid/blob/next/documentation/solid-2.0/MIGRATION.md
+Read only when the repo is on `solid-js@2.x` or depends on `@solidjs/web`. Solid 2.0 is stable.
+This file lists what changes relative to the 1.x guidance. Solid's
+own guidance ships in the installed packages and tracks the installed version, so read it there
+rather than from this file when a detail matters:
+
+- `node_modules/solid-js/CHEATSHEET.md`
+- `node_modules/solid-js/skills/solid-2.0/SKILL.md`
+- `node_modules/solid-js/skills/reactivity-diagnostics/SKILL.md`
+- `node_modules/@solidjs/diagnostics/skills/agent-loops/SKILL.md`
 
 A codemod exists: https://github.com/solidjs-community/solid-migration-assistant. Lint with
-`eslint-plugin-solid`'s `v2` config — its `removed-api` rule flags 1.x APIs.
+`eslint-plugin-solid`'s `v2` config (`v2-strict` for new code) — its `removed-api` rule flags 1.x APIs.
 
 ## Semantics that change behaviour, not just names
 
@@ -46,8 +51,8 @@ A codemod exists: https://github.com/solidjs-community/solid-migration-assistant
 | `useTransition` / `startTransition` | removed; transitions are built in |
 
 `<Loading>` shows its fallback only on first load; later refreshes keep the stale content (pass
-`on={dep}` to re-show it). `"use server"` lives in core (`@solidjs/web`) and SolidStart is superseded
-by Solid 2's start mode — check which the repo uses before adding server code.
+`on={dep}` to re-show it). SolidStart is retired: do not add it to a Solid 2 repo, and do not look
+for a "start mode". Server code lives in whatever backend the repo already has.
 
-The router's `query`/`createAsync` have no confirmed 2.0 mapping yet; in core, async memos plus
-`action`/`refresh` cover the same ground. Follow whatever the repo's router version exports.
+In core, async memos plus `action`/`refresh` replace the router's `query`/`createAsync`. Follow
+whatever the repo's router version exports.

@@ -12,14 +12,14 @@ headings from `SKILL.md`, in order, covering only what is Solid-specific. Deeper
 
 ## Version check — do this first
 
-Solid 1.x is the stable line; Solid 2.0 is at release candidate with a heavily changed API. Most docs,
+Solid 2.0 is stable and has a heavily changed API relative to 1.x. Most docs,
 tutorials and training data describe 1.x, so the risk runs one way: writing 1.x code in a 2.0 repo.
 
 ```bash
 grep -E '"(solid-js|@solidjs/web)"' package.json
 ```
 
-`solid-js` at `^1.x` → this file is correct as written. `solid-js` at `2.x` (including `2.0.0-rc`/`beta`)
+`solid-js` at `^1.x` → this file is correct as written. `solid-js` at `2.x`
 or `@solidjs/web` present → also read `solidjs/solid-2.md` before writing code; several APIs below are
 renamed or gone there.
 
