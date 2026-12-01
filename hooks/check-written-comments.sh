@@ -16,7 +16,11 @@ esac
 
 NAME=$(basename "$FILE")
 case "$NAME" in
-*.go | *.ts | *.tsx | *.js | *.jsx | *.mjs | *.cjs | *.rs | *.java | *.kt | *.swift | *.c | *.h | *.cc | *.cpp | *.hpp | *.cs | *.scala | *.dart)
+*.ts | *.tsx | *.js | *.jsx | *.mjs | *.cjs)
+	PATTERN='^[[:space:]]*(//|/\*|\*([[:space:]]|/|$)|\{/\*)'
+	JSDOC='^[[:space:]]*(/\*\*|\*([[:space:]]|/|$))'
+	;;
+*.go | *.rs | *.java | *.kt | *.swift | *.c | *.h | *.cc | *.cpp | *.hpp | *.cs | *.scala | *.dart)
 	PATTERN='^[[:space:]]*(//|/\*|\*([[:space:]]|/|$)|\{/\*)'
 	;;
 *.css | *.scss | *.less)
@@ -64,7 +68,7 @@ if head -n 5 <<<"$NEW" | grep -qE 'Code generated|DO NOT EDIT|@generated|auto-ge
 fi
 
 ADDED=$(grep -vxFf <(printf '%s\n' "$OLD" | grep -v '^[[:space:]]*$') <<<"$NEW" |
-	grep -E "$PATTERN" | grep -vE "$DIRECTIVES" | grep -vE "$NOTICES")
+	grep -E "$PATTERN" | grep -vE "$DIRECTIVES" | grep -vE "$NOTICES" | grep -vE "${JSDOC:-^\$}")
 [ -z "$ADDED" ] && exit 0
 
 printf 'This edit added comment lines to %s:\n%s\n\nApply ~/.claude/rules/comments.md now: delete each one unless it is a doc comment on an exported identifier, a load-bearing directive, or names a constraint from outside the repo (link the issue or RFC). If the code needs the comment to be understood, rename or refactor the code instead.\n' "$FILE" "$ADDED" >&2
