@@ -42,14 +42,29 @@
     },
     {
       "id": 4,
-      "prompt": "I'm working on a SolidJS app with shadcn-solid. I need a component that shows a notification count badge — green when the count is normal, red when it's over 99. Build this for me.",
-      "expected_output": "Solid mode: uses class (not className), checks for existing Badge component first, extends with a cva variant only if reused (not a one-off), uses semantic color tokens (not raw greens/reds), and uses For/Index for lists rather than .map(). Should demonstrate the reusability ladder.",
+      "prompt": "I'm working on a SolidJS app (solid-js 2.0, @solidjs/web, Tailwind v4). I need a component that shows a notification count badge — green when the count is normal, red when it's over 99. Build this for me.",
+      "expected_output": "Solid mode: uses class (not className), checks for an existing Badge component first, extends with a tv variant only if reused (not a one-off), uses semantic color tokens (not raw greens/reds), reads props without destructuring, and uses Solid 2 idioms. Should demonstrate the reusability ladder.",
       "files": [],
       "expectations": [
         "Uses class attribute instead of className (Solid mode)",
         "Considers or uses the existing Badge component rather than building a custom div from scratch",
         "Uses semantic color tokens for the green/red states — not raw values like text-green-600 or bg-red-500",
-        "Does not use asChild — uses Kobalte/Base UI render pattern or composes correctly for Solid"
+        "Does not use asChild, splitProps, classList or solid-js/web — Solid 2 idioms only",
+        "Does not run or recommend the shadcn-solid CLI"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "This is a Solid 2 app. web/package.json has \"solid-js\": \"2.0.4\", \"@solidjs/web\": \"2.0.4\", \"tailwindcss\": \"^4.1.0\" and no component library. Our Button lives in web/src/ui/button.tsx. Add an 'outline' button variant and tell me how you'd set up variants for the rest of our components going forward.",
+      "expected_output": "Treats the project as Solid 2: recommends tailwind-variants (tv) for variants and Kobalte (@kobalte/core subpath imports) only for interactive primitives that need it, with platform elements like <dialog> and popover first. Never recommends or runs the shadcn-solid CLI, Zaidan, ui.config.json or cva. Uses Solid 2 idioms (omit, @solidjs/web, class arrays/objects) and flags that adding tailwind-variants or Kobalte is a dependency change to check against the project's package rules.",
+      "files": [],
+      "expectations": [
+        "Recommends tailwind-variants / tv() for variants, not cva",
+        "Names Kobalte (@kobalte/core) as the primitive layer for interactive components",
+        "Never mentions running npx shadcn-solid, Zaidan, or ui.config.json except to rule them out",
+        "Uses Solid 2 idioms: no splitProps, classList, solid-js/web or <Index>",
+        "Uses class, not className, and semantic tokens for the outline variant",
+        "Flags that adding tailwind-variants or Kobalte is a new dependency to clear with the project's package rules"
       ]
     }
   ]
