@@ -2,7 +2,8 @@
 name: tailwind-shadcn
 description: >
   shadcn/ui + Tailwind CSS standards. Auto-detects the framework — React uses the shadcn CLI
-  with Base UI primitives, SolidJS uses shadcn-solid with Kobalte.
+  with Base UI primitives; Solid (Solid 2, solid-js 2.x with @solidjs/web) uses Kobalte directly
+  with tailwind-variants and never the shadcn-solid CLI.
   TRIGGER — load BEFORE writing or editing any styling, not after: a `class=` or `className=`
   attribute is being added or changed; tailwind.config.*, globals.css, or anything under
   components/ui/ is touched; the prompt names Tailwind, shadcn, a variant, a design token, a
@@ -11,7 +12,7 @@ description: >
   "add a colour", "make this responsive", "match the other buttons" — the user will not say
   "Tailwind discipline"; the class attribute is the trigger.
   SKIP only when no styling and no component file is touched.
-allowed-tools: Bash(npx shadcn@latest *), Bash(pnpm dlx shadcn@latest *), Bash(bunx --bun shadcn@latest *), Bash(npx shadcn-solid@latest *), Bash(pnpm dlx shadcn-solid@latest *), Bash(bunx --bun shadcn-solid@latest *)
+allowed-tools: Bash(npx shadcn@latest *), Bash(pnpm dlx shadcn@latest *), Bash(bunx --bun shadcn@latest *)
 ---
 
 # Tailwind + shadcn/ui
@@ -27,29 +28,31 @@ This skill serves two ecosystems. Before doing anything, read `package.json` to 
   npx shadcn@latest info --json
   ```
   Key fields: `tailwindVersion` (v4 uses `@theme inline`; v3 uses `tailwind.config.js`), `tailwindCssFile` (always edit this file for CSS variables — never create a new one), `aliases` (use the actual alias prefix for imports, never hardcode), `base` (the primitive layer).
-- **`solid-js` present → Solid mode.** Primitive layer is **Kobalte** (Zaidan components); the CLI is **`npx shadcn-solid@latest`** (much thinner — no `info`/`search`/`docs`). Gather project context by reading `ui.config.json` + `package.json`. See [references/cli-shadcn-solid.md](./references/cli-shadcn-solid.md) and [references/primitives-solid.md](./references/primitives-solid.md).
+- **`solid-js` present → Solid mode (Solid 2).** Primitive layer is **Kobalte**, used directly; variants use **`tailwind-variants`** (`tv`). There is **no component CLI**: never run or recommend `shadcn-solid` or Zaidan, which target Solid 1 and do not compile on Solid 2. Gather project context from `package.json`, the global CSS file, the project's UI components directory, and AGENTS.md or CLAUDE.md, which may restrict packages or fix class conventions. See [references/primitives-solid.md](./references/primitives-solid.md).
 
 ## Framework mode
 
-| Concern               | React mode                                                         | Solid mode                                                                                         |
-| --------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| Primitive layer       | Base UI — see "Primitive layer APIs" below                         | Kobalte (Zaidan) — see [references/primitives-solid.md](./references/primitives-solid.md)          |
-| CLI                   | `npx shadcn@latest` — see [references/cli.md](./references/cli.md) | `npx shadcn-solid@latest` — see [references/cli-shadcn-solid.md](./references/cli-shadcn-solid.md) |
-| JSX class attribute   | `className`                                                        | `class`                                                                                            |
-| Component composition | `asChild` + `Slot`                                                 | `<Dynamic>` / Kobalte polymorphic `as`                                                             |
-| Lists                 | `.map(... key={})`                                                 | `<For each>` / `<Index>`                                                                           |
+| Concern               | React mode                                                         | Solid mode                                                                          |
+| --------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Primitive layer       | Base UI — see "Primitive layer APIs" below                         | Kobalte — see [references/primitives-solid.md](./references/primitives-solid.md)    |
+| CLI                   | `npx shadcn@latest` — see [references/cli.md](./references/cli.md) | None — write components by hand; never `shadcn-solid`                               |
+| Variants              | `cva` + `cn`                                                       | `tv` from `tailwind-variants` (its `class` key merges the caller's classes)         |
+| JSX class attribute   | `className`                                                        | `class`                                                                             |
+| Component composition | `asChild` + `Slot`                                                 | `<Dynamic>` from `@solidjs/web` / Kobalte polymorphic `as`                          |
+| Lists                 | `.map(... key={})`                                                 | `<For each>` / `<For keyed={false}>`                                                |
+| Props                 | destructure                                                        | read `props.x`; `omit(props, ...)` for the rest — never destructure                 |
 
-**Normalization note (Solid mode):** the styling discipline below and the shared references (`theming.md`, `responsive.md`, `cva.md`) use React (`className`) syntax in their examples. In Solid mode, **read every `className` as `class`**, read `.map(...)`+`key` as `<For each>`, and ignore React-only constructs (`React.*` types, `asChild`, `Slot`). See [references/primitives-solid.md](./references/primitives-solid.md) for the Solid equivalents. The Tailwind/token discipline itself is identical in both modes.
+**Normalization note (Solid mode):** the styling discipline below and the shared references (`theming.md`, `responsive.md`, `cva.md`) use React (`className`) syntax in their examples. In Solid mode, **read every `className` as `class`**, `cva` as `tv`, `cn(...)` as the `class` array/object form or `tv`'s `class` key, `.map(...)`+`key` as `<For each>`, and ignore React-only constructs (`React.*` types, `asChild`, `Slot`). Never write Solid 1 names (`splitProps`, `classList`, `solid-js/web`, `<Index>`). See [references/primitives-solid.md](./references/primitives-solid.md) for the Solid equivalents. The Tailwind/token discipline itself is identical in both modes.
 
 ---
 
 ## Principles
 
 1. **Reusability first — exhaust existing options before writing any inline/custom component.** Work down this ladder in order:
-   1. **Search what the project already has.** Scan the UI components directory (`resolvedPaths.ui` in React mode; the components dir in Solid mode) for an existing component that fits.
-   2. **Extend what exists.** If an existing component nearly fits and it makes semantic sense, reuse it. Add a new `cva` variant **only when the styling will be reused in more than one place** — for a one-off, prefer composition or a `className` override. Don't reach for a variant by default; overusing `cva` adds complexity. See [references/cva.md](./references/cva.md).
-   3. **Bring in an available component.** Check the registry before writing custom UI — `npx shadcn@latest search` (React); browse the shadcn-solid catalog (Solid, no `search`). Check community registries too.
-   4. **Only then write custom code**, and consult the component docs first (`npx shadcn@latest docs <component>` in React mode) for the recommended reusable pattern.
+   1. **Search what the project already has.** Scan the UI components directory (`resolvedPaths.ui` in React mode; the project's own components dir in Solid mode) for an existing component that fits.
+   2. **Extend what exists.** If an existing component nearly fits and it makes semantic sense, reuse it. Add a new variant (`cva` in React, `tv` in Solid) **only when the styling will be reused in more than one place** — for a one-off, prefer composition or a class override. Don't reach for a variant by default; overusing variants adds complexity. See [references/cva.md](./references/cva.md).
+   3. **Bring in an available component.** React: check the registry before writing custom UI — `npx shadcn@latest search`, community registries too. Solid: there is no registry; reach for a platform element (`<dialog>`, the `popover` attribute) or a Kobalte primitive per [references/primitives-solid.md](./references/primitives-solid.md).
+   4. **Only then write custom code**, and consult the component docs first (`npx shadcn@latest docs <component>` in React mode; kobalte.dev in Solid mode) for the recommended reusable pattern.
 2. **Compose, don't reinvent.** Settings page = Tabs + Card + form controls. Dashboard = Sidebar + Card + Chart + Table.
 3. **Use built-in variants before custom styles.** `variant="outline"`, `size="sm"`, etc.
 4. **Use semantic colors.** `bg-primary`, `text-muted-foreground` — never raw values like `bg-blue-500`.
@@ -77,11 +80,11 @@ These rules are always enforced.
 
 - **`className` is for layout, not overrides.** Acceptable: `max-w-md mx-auto mt-4`. Not acceptable: `bg-blue-100 text-blue-900 font-bold`.
 - **Built-in variants first.** Exhaust `variant="outline"`, `variant="destructive"`, `size="sm"` before adding new ones.
-- **Add a new variant sparingly** — only when a styling pattern repeats (used in more than one place) and no built-in fits. Edit the component source using `cva`. Not every component needs variants; a one-off doesn't warrant one. See [references/cva.md](./references/cva.md).
+- **Add a new variant sparingly** — only when a styling pattern repeats (used in more than one place) and no built-in fits. Edit the component source using `cva` (React) or `tv` (Solid). Not every component needs variants; a one-off doesn't warrant one. See [references/cva.md](./references/cva.md).
 
 ### Class merging
 
-- **`cn()` for all conditional or merged classes.** No `${isActive ? 'bg-primary' : 'bg-muted'}` in className.
+- **`cn()` for all conditional or merged classes** (React; in Solid use the `class` array/object form or `tv`'s `class` key). No `${isActive ? 'bg-primary' : 'bg-muted'}` in className.
 - **No manual `z-index`** on overlay components (Dialog, Sheet, Popover, Tooltip, Drawer). They manage their own stacking.
 - **No manual `dark:` overrides.** Semantic tokens handle theme switching via CSS variables.
 
@@ -160,9 +163,9 @@ See [references/theming.md](./references/theming.md) for the full custom color a
 
 ## Components & CLI
 
-> Run all CLI commands with the project's package runner (`npx` / `pnpm dlx` / `bunx --bun`) — from `packageManager` in project context.
-
 ### React mode
+
+> Run all CLI commands with the project's package runner (`npx` / `pnpm dlx` / `bunx --bun`) — from `packageManager` in project context.
 
 ```bash
 npx shadcn@latest add button card dialog
@@ -171,15 +174,11 @@ npx shadcn@latest add @magicui/shimmer-button   # from a community registry
 
 **Preview before installing** with `--dry-run` / `--diff` — see [references/cli.md](./references/cli.md). Full registry surface available: `search`, `docs`, `info`.
 
+**After adding, always read the added files** and verify correct composition: check for missing sub-components, incorrect nesting, and violations of the Critical Rules above.
+
 ### Solid mode
 
-```bash
-npx shadcn-solid@latest add button card dialog
-```
-
-The shadcn-solid CLI is thin — **only `init`, `add`, and `diff`**. There is **no** `info`, `search`, `docs`, `--dry-run`, or `--diff`/`--view` flag. Browse component docs at zaidan.carere.dev / shadcn-solid.com in the browser instead, and preview changes via the `diff` command or by reading the copy-paste source. See [references/cli-shadcn-solid.md](./references/cli-shadcn-solid.md).
-
-**After adding (either mode), always read the added files** and verify correct composition: check for missing sub-components, incorrect nesting, and violations of the Critical Rules above. In Solid mode, also apply the bundle-weight check from [references/primitives-solid.md](./references/primitives-solid.md) — trim or hand-roll components that pull Kobalte for no a11y benefit.
+No CLI. Write the component in the project's UI directory: Tailwind + `tv` for styling, and a Kobalte primitive (`@kobalte/core/<name>`) only when the component needs focus trapping, ARIA patterns, keyboard nav or positioning. Read the primitive's page on kobalte.dev first. See [references/primitives-solid.md](./references/primitives-solid.md) for the `tv` pattern and when Kobalte earns its weight.
 
 ### Primitive layer APIs
 
@@ -196,24 +195,21 @@ The shadcn-solid CLI is thin — **only `init`, `add`, and `diff`**. There is **
 
 ## Workflow
 
-1. **Detect framework & get project context** — read `package.json` (React vs Solid), then gather context per "Detect framework first" above (React: `npx shadcn@latest info --json`; Solid: read `ui.config.json` + `package.json`).
-2. **Check installed components first** — before running `add`, check what's already in the UI directory (`resolvedPaths.ui` in React; the components dir from `ui.config.json` in Solid). Don't import components that haven't been added, and don't re-add ones already installed.
+1. **Detect framework & get project context** — read `package.json` (React vs Solid), then gather context per "Detect framework first" above (React: `npx shadcn@latest info --json`; Solid: `package.json`, the global CSS file, AGENTS.md/CLAUDE.md).
+2. **Check existing components first** — check what's already in the UI directory (`resolvedPaths.ui` in React; the project's components dir in Solid). Don't import components that haven't been added, and don't re-add ones already installed.
 3. **Find the component** —
-   - _React:_ `npx shadcn@latest search` to discover components (community registries too).
-   - _Solid:_ no `search` — browse zaidan.carere.dev / shadcn-solid.com in the browser.
-4. **Get docs and examples** —
-   - _React:_ `npx shadcn@latest docs <component>` for URLs, then fetch; use `--dry-run` / `--diff` to preview.
-   - _Solid:_ no `docs`/preview flags — read the docs site, and preview via `diff` or by reading the copy-paste source after `add`.
-5. **Install** — `npx shadcn@latest add <component>` (React) or `npx shadcn-solid@latest add <component>` (Solid).
-6. **Review added files** — read every added file; fix composition issues, icon imports, and alias paths. _Solid:_ also run the bundle-weight check ([references/primitives-solid.md](./references/primitives-solid.md)) — hand-roll or trim components that pull Kobalte without an a11y payoff.
-7. **Apply styling rules** — use semantic tokens, `cn()`, the `cva` variant pattern, and mobile-first responsive styles per the Critical Rules above.
-8. **Format & lint** — detect the project formatter from `package.json` scripts and run it on every changed file. A non-zero exit is a blocking failure — do not declare the task done until it passes. See [references/formatting.md](./references/formatting.md) for the detection heuristic and per-tool commands.
+   - _React:_ `npx shadcn@latest search` to discover components (community registries too), then `npx shadcn@latest docs <component>`; use `--dry-run` / `--diff` to preview.
+   - _Solid:_ decide between a platform element, a hand-rolled component, or Kobalte per [references/primitives-solid.md](./references/primitives-solid.md); read the kobalte.dev page for any primitive used.
+4. **Install or write** — `npx shadcn@latest add <component>` (React). Solid: write the component; if `@kobalte/core` or `tailwind-variants` is not yet a dependency, say so and check the project's package rules before adding it.
+5. **Review added files** — read every added or written file; fix composition issues, icon imports, and alias paths.
+6. **Apply styling rules** — use semantic tokens, the variant pattern (`cva` + `cn` in React, `tv` in Solid), and mobile-first responsive styles per the Critical Rules above. Where the project keeps named state classes, keep them.
+7. **Format & lint** — detect the project formatter from `package.json` scripts and run it on every changed file. A non-zero exit is a blocking failure — do not declare the task done until it passes. See [references/formatting.md](./references/formatting.md) for the detection heuristic and per-tool commands.
 
 ---
 
 ## CVA vs cn
 
-See [references/cva.md](./references/cva.md) for the full guide.
+See [references/cva.md](./references/cva.md) for the full guide. In Solid mode, `tv` replaces both; see [references/primitives-solid.md](./references/primitives-solid.md).
 
 **Quick rule:**
 
@@ -266,8 +262,7 @@ See [references/responsive.md](./references/responsive.md) for breakpoint refere
 
 **Solid mode:**
 
-- [references/primitives-solid.md](./references/primitives-solid.md) — Kobalte/Zaidan authoring idioms, primitive APIs, and the bundle-weight selective-adoption discipline
-- [references/cli-shadcn-solid.md](./references/cli-shadcn-solid.md) — `npx shadcn-solid@latest`: the thin CLI surface, Zaidan delivery, browser-docs workflow
+- [references/primitives-solid.md](./references/primitives-solid.md) — Solid 2 authoring idioms, `tailwind-variants`, Kobalte primitive APIs, and when Kobalte earns its weight
 
 **Tooling:**
 

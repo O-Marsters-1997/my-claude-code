@@ -1,6 +1,6 @@
 # CVA and cn — Variant Patterns
 
-> **Solid mode:** the `cva`/`cn` distinction and `tailwind-merge` conflict resolution are identical in Solid — `cn()` works the same. The *component-authoring* examples below are React (`React.*` types, `Slot`/`asChild`, destructured `className`, `{...props}`); for the Solid equivalents (`splitProps`, `props.class`, `<Dynamic>`) see [primitives-solid.md](./primitives-solid.md). Read `className` as `class` throughout.
+> **Solid mode:** Solid uses `tv` from `tailwind-variants` in place of `cva`, and `tv`'s `class` key in place of `cn` at the component boundary. The variant matrix, compound variants and the "when is a variant worth it" guidance below carry over unchanged. The *component-authoring* examples are React (`React.*` types, `Slot`/`asChild`, destructured `className`); for the Solid 2 equivalents (`omit`, `props.class`, `<Dynamic>` from `@solidjs/web`) see [primitives-solid.md](./primitives-solid.md). Read `className` as `class` throughout.
 
 ## The Core Distinction
 
