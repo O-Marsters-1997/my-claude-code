@@ -1,0 +1,23 @@
+{
+  "skill_name": "moodboard",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "moodboard login page for a B2B fintech app",
+      "expected_output": "Loads impeccable context, asks only about open checklist items one at a time, writes back a short brief for approval, plans searches across 3-5 fitting sites, gathers ~36 candidates via the browser, keeps 12 with brief-tied reasons, and saves moodboards/b2b-fintech-login/{index.html,brief.md,img/} grouped into 2-4 sections, then offers an artifact.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "i need some design inspiration for analytics dashboards",
+      "expected_output": "Treats 'analytics dashboards' as too vague and grills (one question at a time) until it names one screen, its user and platform, before any searching.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "how do other apps do the empty state for a team inbox when you've just signed up? it's an iOS app, dark mode, we already have our design system in DESIGN.md",
+      "expected_output": "Skips questions the prompt and DESIGN.md already answer (platform, theme), prefers Mobbin with the iOS filter over web galleries, and produces a board whose reasons cite the empty-state problem and the DESIGN.md constraints.",
+      "files": []
+    }
+  ]
+}
