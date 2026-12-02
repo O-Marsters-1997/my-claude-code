@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>go-app against the Go skills</title>
+<style>
+  :root {
+    --bg: #faf9f5; --card: #ffffff; --line: #e8e6dc; --text: #1f1e1d; --muted: #6b6a65;
+    --accent: #c96442; --accent-soft: #f5e6df; --code: #f0eee6; --warn: #b5452c; --warn-soft: #fbeee9;
+    --info: #4a5d7a; --info-soft: #eef1f6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 24px 64px; }
+  h1 { font: 500 28px/1.25 ui-serif, Georgia, "Times New Roman", serif; margin: 0 0 12px; letter-spacing: -0.01em; }
+  h2 { font: 500 19px/1.3 ui-serif, Georgia, serif; margin: 40px 0 12px; }
+  h3.theme { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 24px 0 8px; }
+  p { margin: 0 0 12px; }
+  .lede { color: var(--muted); font-size: 16px; }
+  code { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code); border-radius: 4px; padding: 1px 5px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0 8px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; min-width: 110px; }
+  .stat b { display: block; font: 500 24px/1.2 ui-serif, Georgia, serif; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 13px; }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; }
+  details[open] { border-color: #d8d5c8; }
+  summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "›"; margin-left: auto; color: var(--muted); font-size: 20px; transition: transform .15s; }
+  details[open] summary::after { transform: rotate(90deg); }
+  .count { flex: none; min-width: 36px; text-align: center; background: var(--accent-soft); color: var(--accent); border-radius: 999px; font-weight: 600; font-variant-numeric: tabular-nums; padding: 2px 10px; }
+  .pattern { font-weight: 500; }
+  .meta { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+  .tier { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 4px; padding: 0 6px; margin-right: 6px; }
+  .tier.bug { background: var(--warn-soft); color: var(--warn); }
+  .tier.consistency { background: var(--info-soft); color: var(--info); }
+  .tier.style { background: var(--code); color: var(--muted); }
+  .body { border-top: 1px solid var(--line); padding: 14px 18px 16px 68px; }
+  .body blockquote { margin: 0 0 10px; padding-left: 12px; border-left: 3px solid var(--line); color: var(--muted); }
+  .body ul { margin: 8px 0 0; padding: 0; list-style: none; }
+  .body li { padding: 3px 0; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .body li .mark { font-family: ui-sans-serif, system-ui, sans-serif; color: var(--muted); margin-left: 8px; }
+  .conflict { background: var(--warn-soft); border: 1px solid #efc9bc; border-radius: 12px; padding: 16px 18px; margin-bottom: 10px; }
+  .conflict h3 { margin: 0 0 8px; font-size: 15px; color: var(--warn); }
+  .skillcard { background: var(--info-soft); border: 1px solid #d5dcea; border-radius: 12px; padding: 16px 18px; margin-bottom: 10px; }
+  .skillcard h3 { margin: 0 0 8px; font-size: 15px; color: var(--info); }
+  .skillcard blockquote { margin: 0 0 10px; padding-left: 12px; border-left: 3px solid #c3cde0; color: var(--muted); }
+  ol.issues { padding-left: 22px; }
+  ol.issues li { margin-bottom: 6px; }
+  footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>go-app has 4 lines that break the Go skills</h1>
+<p class="lede">I checked <code>internal/store</code> against go-errors, go-general and go-http as they stand today. Three patterns turn up across two files. Fix the panic in <code>Rename</code> first. It crashes the server on a database error the method could just return. Two of the four lines broke rules that were already in place when an agent wrote them, and that points at the skills as much as the code.</p>
+
+<div class="stats">
+  <div class="stat"><b>3</b><span>patterns</span></div>
+  <div class="stat"><b>4</b><span>lines</span></div>
+  <div class="stat"><b>2</b><span>missed at the time</span></div>
+  <div class="stat"><b>0</b><span>conflicts</span></div>
+</div>
+
+<h2>What doesn't conform</h2>
+
+<h3 class="theme">Error handling</h3>
+
+<details>
+  <summary>
+    <span class="count">2</span>
+    <span class="pattern">Errors wrapped with <code>%v</code> or <code>%s</code>, so callers can't match them<span class="meta"><span class="tier bug">Bug risk</span>go-errors · new rule</span></span>
+  </summary>
+  <div class="body">
+    <blockquote>When adding context to an error, wrap it with <code>%w</code> in <code>fmt.Errorf</code>, never <code>%v</code> or <code>%s</code>, so callers can still match it with <code>errors.Is</code> and <code>errors.As</code>.</blockquote>
+    <p>Fix: change the verb to <code>%w</code>.</p>
+    <ul>
+      <li><a href="https://github.com/example/go-app/blob/8f3f914db222b6c3959e6c963c61c3baf6923ed0/internal/store/store.go#L27">internal/store/store.go:27</a></li>
+      <li><a href="https://github.com/example/go-app/blob/8f3f914db222b6c3959e6c963c61c3baf6923ed0/internal/store/audit.go#L15">internal/store/audit.go:15</a></li>
+    </ul>
+  </div>
+</details>
+
+<details>
+  <summary>
+    <span class="count">1</span>
+    <span class="pattern">Sentinel error compared with <code>==</code> instead of <code>errors.Is</code><span class="meta"><span class="tier consistency">Consistency</span>go-errors · 1 missed at the time</span></span>
+  </summary>
+  <div class="body">
+    <blockquote>Define sentinel errors at package level with <code>errors.New</code>, and compare against them with <code>errors.Is</code>, never <code>==</code>, so wrapped errors still match.</blockquote>
+    <p>Fix: <code>errors.Is(err, sql.ErrNoRows)</code>. It works today only because <code>Scan</code> returns the sentinel unwrapped.</p>
+    <ul>
+      <li><a href="https://github.com/example/go-app/blob/8f3f914db222b6c3959e6c963c61c3baf6923ed0/internal/store/store.go#L23">internal/store/store.go:23</a><span class="mark">missed (agent)</span></li>
+    </ul>
+  </div>
+</details>
+
+<h3 class="theme">Panics</h3>
+
+<details>
+  <summary>
+    <span class="count">1</span>
+    <span class="pattern">A database error triggers a panic instead of being returned<span class="meta"><span class="tier bug">Bug risk</span>go-errors, go-general · 1 missed at the time</span></span>
+  </summary>
+  <div class="body">
+    <blockquote>Never <code>panic(err)</code> to handle an error from a call. Return it to the caller.</blockquote>
+    <p>Fix: return the error wrapped with <code>%w</code>. <code>Rename</code> already returns an error, so no caller changes.</p>
+    <ul>
+      <li><a href="https://github.com/example/go-app/blob/8f3f914db222b6c3959e6c963c61c3baf6923ed0/internal/store/store.go#L39">internal/store/store.go:39</a><span class="mark">missed (agent)</span></li>
+    </ul>
+  </div>
+</details>
+
+<h2>Problems with the skills</h2>
+
+<div class="skillcard">
+  <h3>go-errors probably never loaded</h3>
+  <p>An agent wrote <code>store.go</code> on 2 Oct, a day after go-errors gained its rules on <code>panic</code> and <code>errors.Is</code>, and broke both. Both rules sit at the top of <code>SKILL.md</code>, so they weren't buried. The description at the time was:</p>
+  <blockquote>How Go code creates, compares and returns errors.</blockquote>
+  <p>It names no file type and no task. Nothing in "add a user store" would lead an agent to it.</p>
+</div>
+
+<div class="skillcard">
+  <h3>go-general probably never loaded</h3>
+  <p>The same commit broke go-general's rule against <code>panic</code> in library code, on the same line. Its description gives an agent even less to go on:</p>
+  <blockquote>General Go standards for every package.</blockquote>
+</div>
+
+<h2>Issues I'd file</h2>
+<ol class="issues">
+  <li>[go-errors v2] Wrap errors with %w (store), 2 lines</li>
+  <li>[go-errors v2] Return errors instead of panicking (store), 1 line</li>
+  <li>[go-errors v2] Compare sentinel errors with errors.Is (store), 1 line</li>
+  <li>Skills repo: go-errors description doesn't trigger when writing Go</li>
+  <li>Skills repo: go-general description doesn't trigger when writing Go</li>
+</ol>
+<p>Nothing is filed yet. Tell me which numbers to file.</p>
+
+<footer>
+  Full mode on <code>internal/store</code>. Skills at <code>5641f16</code> in github.com/example/skills, app at <code>8f3f914</code>.<br>
+  Re-run with <code>/skill-conformance go-errors --group go --path internal/store</code>
+</footer>
+
+</main>
+</body>
+</html>
