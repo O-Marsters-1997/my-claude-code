@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moodboard</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f5f2; --surface: #ffffff; --text: #1b1b1a; --muted: #6b6a66; --line: #e3e1dc; --accent: #3b5bdb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141413; --surface: #1e1e1c; --text: #ecebe7; --muted: #9b9a95; --line: #2e2e2b; --accent: #8ea6ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header, section > .intro { max-width: 72rem; margin: 0 auto; padding: 0 1.5rem; }
+  header { padding-top: 3rem; padding-bottom: 1rem; }
+  h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 .5rem; letter-spacing: -0.01em; }
+  .brief { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: 1rem 0 0; color: var(--muted); }
+  .brief dt { font-weight: 600; color: var(--text); }
+  .brief dd { margin: 0; }
+  section { padding: 2rem 0 1rem; border-top: 1px solid var(--line); margin-top: 1.5rem; }
+  h2 { font-size: 1.15rem; margin: 0 0 .25rem; }
+  .intro p { margin: 0 0 1rem; color: var(--muted); max-width: 60ch; }
+  .gallery { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: .25rem 1.5rem 1.25rem; scroll-padding: 0 1.5rem; }
+  .gallery:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  figure { flex: 0 0 min(24rem, 85vw); margin: 0; scroll-snap-align: start; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  figure a.shot { display: block; aspect-ratio: 4 / 3; background: var(--line); }
+  figure img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  figcaption { padding: .75rem .9rem 1rem; display: flex; flex-direction: column; gap: .35rem; }
+  .source { font-size: .8rem; color: var(--muted); }
+  .source a { color: inherit; }
+  .reason { margin: 0; }
+  .num { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--accent); margin-right: .35rem; }
+  footer { max-width: 72rem; margin: 2rem auto 3rem; padding: 0 1.5rem; color: var(--muted); font-size: .8rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <dl class="brief" id="brief"></dl>
+</header>
+<main id="sections"></main>
+<footer>Every image belongs to its creator and links to the original. This board is for reference only.</footer>
+
+<script id="board" type="application/json">
+{
+  "title": "Login for a B2B treasury app",
+  "brief": {
+    "Problem": "Daily sign-in, SSO-first with password fallback",
+    "User": "Finance leads, desktop, several times a week",
+    "Platform": "Web, desktop-first",
+    "Tone": "Calm, precise, trustworthy",
+    "Constraints": "Light theme, WCAG AA",
+    "Avoid": "Consumer-bank playfulness"
+  },
+  "sections": [
+    {
+      "name": "Quiet and SSO-first",
+      "intro": "Single-column forms where SSO leads. Pick this if most users come through an identity provider.",
+      "items": [
+        {
+          "image": "img/dribbble-1.png",
+          "url": "https://example.com/source-page",
+          "credit": "Product or creator name",
+          "site": "Dribbble",
+          "kind": "shipped",
+          "reason": "SSO button leads and the password hides behind a link, which matches your SSO-first constraint."
+        }
+      ]
+    }
+  ]
+}
+</script>
+<script>
+  const board = JSON.parse(document.getElementById("board").textContent);
+  const el = (tag, props = {}, ...kids) => {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...kids);
+    return node;
+  };
+
+  document.title = `Moodboard: ${board.title}`;
+  document.getElementById("title").textContent = board.title;
+  const brief = document.getElementById("brief");
+  for (const [k, v] of Object.entries(board.brief)) brief.append(el("dt", { textContent: k }), el("dd", { textContent: v }));
+
+  let n = 0;
+  const main = document.getElementById("sections");
+  for (const s of board.sections) {
+    const gallery = el("div", { className: "gallery", tabIndex: 0 });
+    gallery.setAttribute("role", "region");
+    gallery.setAttribute("aria-label", s.name);
+    for (const it of s.items) {
+      n++;
+      const img = el("img", { src: it.image, alt: `${it.credit} on ${it.site}`, loading: "lazy" });
+      const shot = el("a", { className: "shot", href: it.url, target: "_blank", rel: "noopener" }, img);
+      const source = el("div", { className: "source" },
+        el("a", { href: it.url, target: "_blank", rel: "noopener", textContent: it.credit }),
+        ` · ${it.site}${it.kind ? ` · ${it.kind}` : ""}`);
+      const reason = el("p", { className: "reason" }, el("span", { className: "num", textContent: n }), it.reason);
+      gallery.append(el("figure", {}, shot, el("figcaption", {}, source, reason)));
+    }
+    main.append(el("section", {},
+      el("div", { className: "intro" }, el("h2", { textContent: s.name }), el("p", { textContent: s.intro || "" })),
+      gallery));
+  }
+</script>
+</body>
+</html>

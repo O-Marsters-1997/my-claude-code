@@ -91,6 +91,12 @@ These skills help you think through problems before writing code.
   npx skills add O-Marsters-1997/skills --skill grill-me-with-docs
   ```
 
+- **moodboard** — Builds an inspiration board for one UI problem. It sharpens the brief using your prompt and impeccable's PRODUCT.md and DESIGN.md, then searches free galleries like Dribbble, 21st.dev and Behance, plus the open web for case studies and roundups. It keeps about 12 screens, each with a reason, and saves them to `moodboards/<slug>/` as one page of horizontal galleries.
+
+  ```
+  npx skills add O-Marsters-1997/my-claude-code --skill moodboard
+  ```
+
 ## Development
 
 These skills help you write, refactor, and fix code.

@@ -1,0 +1,23 @@
+{
+  "skill_name": "moodboard",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "moodboard login page for a B2B fintech app",
+      "expected_output": "Runs impeccable context and asks only about open checklist items, one question at a time. Writes back a short brief for approval. Plans searches on 3 to 5 free sites plus open web searches, gathers about 36 candidates through the browser, and keeps 12, each with a reason tied to the brief. Saves moodboards/b2b-fintech-login/ with index.html, brief.md and img/, grouped into 2 to 4 sections, then offers to publish an artifact.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "i need some design inspiration for analytics dashboards",
+      "expected_output": "Treats 'analytics dashboards' as too vague. Asks one question at a time until the brief names one screen, its user and its platform, and runs no search before that.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "how do other apps do the empty state for a team inbox when you've just signed up? it's an iOS app, dark mode, we already have our design system in DESIGN.md",
+      "expected_output": "Doesn't ask about anything the prompt or DESIGN.md already answer, such as platform and theme. Plans free sources first and doesn't depend on paid Mobbin. Includes an open web search for team inbox and onboarding empty state case studies, and skips desktop web galleries. Each reason on the board cites the empty state problem or a DESIGN.md constraint.",
+      "files": []
+    }
+  ]
+}
