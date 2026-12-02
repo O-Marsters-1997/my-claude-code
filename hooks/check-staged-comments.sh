@@ -32,22 +32,39 @@ DIR="${DIR/#\~/$HOME}"
 SLASH_EXTS=('*.go' '*.ts' '*.tsx' '*.js' '*.jsx' '*.rs')
 HASH_EXTS=('*.py')
 
-STAGED=$(git -C "$DIR" diff --cached --name-only --diff-filter=ACM -- "${SLASH_EXTS[@]}" "${HASH_EXTS[@]}" 2>/dev/null)
-[ -z "$STAGED" ] && exit 0
-
 # Only load-bearing directives are skipped, matching comments.md: deleting one
 # changes what the compiler, formatter or build does. Suppressions (@ts-ignore,
 # eslint-disable, # type: ignore, //nolint) are debt that has to argue for
 # itself there, so they stay in scope and get flagged like any other comment.
-DIRECTIVES='^\+[[:space:]]*(//[[:space:]]*(go:|\+build|prettier-ignore)|/\*[[:space:]]*prettier-ignore|#!|#[[:space:]]*(fmt:|-\*-))'
+DIRECTIVES=$'\t''[[:space:]]*(//[[:space:]]*(go:|\+build|prettier-ignore)|/\*[[:space:]]*prettier-ignore|#!|#[[:space:]]*(fmt:|-\*-))'
 
 # Line-leading only. Matching trailing comments would flag every staged URL in
 # a string literal, so the gate misses `x = 1  # noise` by design.
-ADDED=$( {
-	grep -E '^\+[[:space:]]*(//|/\*)' <<<"$(git -C "$DIR" diff --cached --diff-filter=ACM -- "${SLASH_EXTS[@]}" 2>/dev/null)"
-	grep -E '^\+[[:space:]]*#' <<<"$(git -C "$DIR" diff --cached --diff-filter=ACM -- "${HASH_EXTS[@]}" 2>/dev/null)"
-} | grep -vE "$DIRECTIVES")
+added_comments() {
+	git -C "$DIR" diff --cached --diff-filter=ACM ${1:+"$1"} -- "${SLASH_EXTS[@]}" "${HASH_EXTS[@]}" 2>/dev/null |
+		awk '
+			/^\+\+\+ b\// { path = substr($0, 7); py = path ~ /\.py$/; next }
+			/^\+/ {
+				line = substr($0, 2)
+				if ((py && line ~ /^[[:space:]]*#/) || (!py && line ~ /^[[:space:]]*(\/\/|\/\*)/)) print path "\t" line
+			}' |
+		grep -vE "$DIRECTIVES"
+}
+
+# https://go.dev/s/generatedcode: sqlc, tygo and protoc all write this header.
+generated() {
+	git -C "$DIR" show ":$1" 2>/dev/null | head -n 5 | grep -qE '^// Code generated .* DO NOT EDIT\.$'
+}
+
+ADDED=$(added_comments)
+for ref in MERGE_HEAD CHERRY_PICK_HEAD REBASE_HEAD; do
+	git -C "$DIR" rev-parse -q --verify "$ref" >/dev/null || continue
+	ADDED=$(grep -Fxf <(added_comments "$ref") <<<"$ADDED")
+done
 [ -z "$ADDED" ] && exit 0
 
-printf 'Staged diff adds comment lines in:\n%s\n\nRun the clean-comments skill on these files, then commit again.\nThe standard is ~/.claude/rules/comments.md.\n\nIf every comment already earns its place, say so and commit with the override:\n  CC_COMMENTS_REVIEWED=1 git commit ...\n' "$STAGED" >&2
+FILES=$(cut -f1 <<<"$ADDED" | sort -u | while read -r f; do generated "$f" || echo "$f"; done)
+[ -z "$FILES" ] && exit 0
+
+printf 'Staged diff adds comment lines in:\n%s\n\nRun the clean-comments skill on these files, then commit again.\nThe standard is ~/.claude/rules/comments.md.\n\nIf every comment already earns its place, say so and commit with the override:\n  CC_COMMENTS_REVIEWED=1 git commit ...\n' "$FILES" >&2
 exit 2
