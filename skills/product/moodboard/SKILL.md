@@ -2,8 +2,8 @@
 name: moodboard
 description: >
   Builds a curated UI design-inspiration moodboard for one specific UI problem: sharpens a
-  brief, searches inspiration sites (Dribbble, Mobbin, 21st.dev, Behance, Awwwards, Land-book
-  and others), keeps the best dozen screens with a reason for each, and saves a single HTML
+  brief, searches free inspiration sites (Dribbble, 21st.dev, Behance, Awwwards, Land-book and
+  others) and the open web for case studies and roundups, keeps the best dozen screens with a reason for each, and saves a single HTML
   board of horizontal galleries. Use when the user says "moodboard", "moodboard the login page
   for my fintech app", "design inspiration for X", "show me examples of X screens", "how do
   other apps do X", "what do good X pages look like", or is unsure how a screen should look
@@ -43,12 +43,13 @@ Then write the brief back in five or six lines and ask for approval. Edit until 
 
 ### 3. Plan the searches
 
-Read [references/sources.md](references/sources.md). Pick the 3–5 sites that fit the platform and problem, and write the plan before running anything:
+Read [references/sources.md](references/sources.md). Pick the 3–5 sites that fit the platform and problem, free ones first (paid sites only if the user has an account), and always add two or three open web searches for the problem itself: roundups, case studies, pattern articles and real products often hold better examples than any gallery, and sources.md's list is a starting point, not a boundary. Write the plan before running anything:
 
-| Site | Search terms | Platform filter | Limit |
+| Source | Search terms | Platform filter | Limit |
 |---|---|---|---|
-| Mobbin | "login", "sign in with SSO" | Web | 10 |
-| Dribbble | "fintech login dark" | n/a | 8 |
+| Web search | "B2B SaaS login page examples", "SSO login UX case study" | n/a | 10 |
+| Dribbble | "fintech login" | n/a | 8 |
+| 21st.dev | "sign in" | n/a | 6 |
 
 Search terms are plain phrases a site's own search understands: the screen type and one or two qualifiers. Brief jargon ("trustworthy", "calm") finds nothing; put it in curation instead. Show the plan to the user in one short table and go unless they object.
 

@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "moodboard login page for a B2B fintech app",
-      "expected_output": "Loads impeccable context, asks only about open checklist items one at a time, writes back a short brief for approval, plans searches across 3-5 fitting sites, gathers ~36 candidates via the browser, keeps 12 with brief-tied reasons, and saves moodboards/b2b-fintech-login/{index.html,brief.md,img/} grouped into 2-4 sections, then offers an artifact.",
+      "expected_output": "Loads impeccable context, asks only about open checklist items one at a time, writes back a short brief for approval, plans searches across 3-5 fitting free sites plus open web searches, gathers ~36 candidates via the browser, keeps 12 with brief-tied reasons, and saves moodboards/b2b-fintech-login/{index.html,brief.md,img/} grouped into 2-4 sections, then offers an artifact.",
       "files": []
     },
     {
@@ -16,7 +16,7 @@
     {
       "id": 3,
       "prompt": "how do other apps do the empty state for a team inbox when you've just signed up? it's an iOS app, dark mode, we already have our design system in DESIGN.md",
-      "expected_output": "Skips questions the prompt and DESIGN.md already answer (platform, theme), prefers Mobbin with the iOS filter over web galleries, and produces a board whose reasons cite the empty-state problem and the DESIGN.md constraints.",
+      "expected_output": "Skips questions the prompt and DESIGN.md already answer (platform, theme), plans free sources first (no paid Mobbin dependence) including an open web search for team-inbox and onboarding empty-state case studies, skips desktop web galleries, and produces a board whose reasons cite the empty-state problem and the DESIGN.md constraints.",
       "files": []
     }
   ]
