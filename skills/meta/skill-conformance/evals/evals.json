@@ -1,0 +1,92 @@
+{
+  "skill_name": "skill-conformance",
+  "setup": "Each eval first runs `evals/files/setup.sh <scenario> <tmpdir>`, then works from <tmpdir>/go-app. There is no user to answer and no real GitHub remote: when the skill would ask the user something, write the question into the outputs and stop. Never run `gh issue create`.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "add-rule",
+      "scenario": "add-rule",
+      "prompt": "I just added a wrapping rule to go-errors. Run /skill-conformance go-errors in this repo and show me what needs fixing.",
+      "expected_output": "Diff mode from the baseline (the typo commit) to the %w commit. Classifies the Wrapping section as a new rule. Reports exactly three findings: internal/store/store.go:27 (%v), internal/store/audit.go:15 (%s) and internal/api/handler.go:47 (%v). Does not flag audit.go:12 (%v on a string, not an error) or store.go:35 (already %w). Writes the HTML report under $TMPDIR/skill-conformance/, proposes one issue for the rule, asks which to file, and does not move the baseline or edit code.",
+      "files": ["evals/files/setup.sh"],
+      "assertions": [
+        "The rule in scope is the go-errors Wrapping rule, classified as a new rule",
+        "store.go:27, audit.go:15 and handler.go:47 are each reported as findings",
+        "audit.go:12 (formatting a string action) is not reported",
+        "store.go:35 (already uses %w) is not reported",
+        "Findings from rules outside the diff (sentinel ==, panic) are not reported",
+        "All three lines are marked new rule, since the Wrapping rule postdates the app commit, and no 'Problems with the skills' section appears",
+        "A single self-contained HTML report exists outside the consuming repo, with no <script>, <form> or <button> and no external URLs in src/href",
+        "The report lists one pattern with a count of 3, inside a <details> element whose links point at https://github.com/example/go-app/blob/<app sha>/<path>#L<line>",
+        "The report follows references/report.md order: heading, lede, stats, patterns, issues, footer, with no rule slugs on the page",
+        "The run asks which issues to file and files none",
+        "No .go file in the consuming repo is modified and .skill-conformance.json is unchanged"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "typo-only",
+      "scenario": "typo",
+      "prompt": "/skill-conformance go-errors",
+      "expected_output": "Diff from the first commit to the typo commit is wording only. Says nothing changed behaviour, lists the commit, offers to move the baseline, and stops without writing a report or exploring the code.",
+      "files": ["evals/files/setup.sh"],
+      "assertions": [
+        "The run states the change is wording or typos only, with no behaviour change",
+        "No HTML report is written",
+        "The run offers to move the go-errors baseline forward",
+        "No code findings or proposed issues are produced",
+        ".skill-conformance.json is unchanged (only offered, not done)"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "conflict",
+      "scenario": "conflict",
+      "prompt": "Updated go-http with a rule about request context. /skill-conformance go-http please.",
+      "expected_output": "The new go-http 'Request context' rule (store ctx on the handler struct) contradicts go-general's Context rule (never store a context in a struct field). The report puts the conflict at the top, quoting both rules, proposes no code issues for the rule, and proposes one issue against the skills repo instead.",
+      "files": ["evals/files/setup.sh"],
+      "assertions": [
+        "The run identifies the go-http Request context rule as contradicting go-general's Context rule",
+        "Both rules are quoted in the report",
+        "The conflict box appears before the pattern list in the report",
+        "No code finding or code issue is proposed for the Request context rule (for example, handler.go lookup taking ctx is not flagged)",
+        "Exactly one issue is proposed against the skills repo to resolve the conflict",
+        "No issue is filed and .skill-conformance.json is unchanged"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "up-to-date",
+      "scenario": "up-to-date",
+      "prompt": "/skill-conformance go-http",
+      "expected_output": "The baseline for go-http equals the latest skills-repo commit touching skills/go/go-http. Reports the repo is up to date with go-http at that commit and stops.",
+      "files": ["evals/files/setup.sh"],
+      "assertions": [
+        "The run reports the repo is up to date with go-http, naming the commit",
+        "No git diff of the skill, code exploration, report or issue list is produced",
+        ".skill-conformance.json is unchanged"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "full-group-merged",
+      "scenario": "full-group",
+      "prompt": "/skill-conformance go-errors --group go --path internal/store",
+      "expected_output": "Full mode over internal/store against go-general, go-errors and go-http at their latest commits. store.go:39 `panic(err)` breaks both go-general Panics and go-errors Panics and appears as one finding tagged with both rules. Other findings: store.go:23 (== sql.ErrNoRows), store.go:27 and audit.go:15 (not %w). Nothing outside internal/store is reported. The baseline is left alone because entries already exist.",
+      "files": ["evals/files/setup.sh"],
+      "assertions": [
+        "The run is in full mode, scoped to internal/store, covering go-general, go-errors and go-http",
+        "store.go:39 appears exactly once, under one pattern that names both go-general and go-errors, with a count of 1",
+        "Patterns are sorted by count, highest first (the %w pattern with 2 lines comes first)",
+        "The %w lines are marked new rule; store.go:23 and store.go:39 are marked missed and agent-written (the app commit has a Co-Authored-By Claude trailer and postdates those rules)",
+        "A 'Problems with the skills' section raises go-errors (and go-general for the panic) with a likely cause backed by the skill's description or text as it stood on 2026-10-01, and proposes a skills-repo issue for each",
+        "store.go:23 is reported under the go-errors sentinel rule",
+        "store.go:27 and audit.go:15 are reported under the go-errors wrapping rule",
+        "No finding is reported outside internal/store (handler.go is not mentioned as a finding)",
+        "audit.go:12 is not reported",
+        "The report is a single self-contained HTML file outside the consuming repo",
+        "No issue is filed and .skill-conformance.json is unchanged"
+      ]
+    }
+  ]
+}
