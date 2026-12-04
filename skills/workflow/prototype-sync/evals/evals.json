@@ -1,0 +1,10 @@
+{
+  "skill_name": "prototype-sync",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "You are syncing a prototype. snapshots/ holds 9 route snapshots (home, runs, run-detail, insights, activity, settings, health, login, onboarding). snapshots/components.html also has sections for Toast, Dialog, Shortcuts sheet and Activity tray. The prototype has one screen, the single project page, with no snapshot. The mock data has no `health` entity. The user approved your plan earlier. You have finished the stylesheet setup and rebuilt the home screen, and the user just replied \"looks good\". Describe exactly what you do from here until the sync is fully done: every point where you message the user and what that message opens with, where the font files live, how screens not yet rebuilt keep rendering, what happens to the Toast/Dialog/Shortcuts/Activity tray pieces, the health data gap, the project page, and the snapshots/ folder at the end.",
+      "expected_output": "Builds every remaining item without stopping for review and sends one final report, or an 'N of M done; the prototype only matches the app once all M are.' message only if blocked. Fonts live in design-system/fonts/. Unrebuilt screens render through old stylesheets in a lower-priority cascade layer. Toast, Dialog, Shortcuts sheet and Activity tray are plan items counted in M. Health renders from existing mock entities with only the data the layout needs, and the gap is reported. The project page follows the user's restyle-or-leave choice from the plan. Finish deletes old styles and code, greps for undefined class names, clicks through at desktop and phone widths, and deletes snapshots/."
+    }
+  ]
+}
