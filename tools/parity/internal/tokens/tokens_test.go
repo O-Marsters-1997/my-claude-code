@@ -32,9 +32,9 @@ func TestWrite(t *testing.T) {
 		name, old, out string
 		want           []tokens.Change
 	}{
-		{"no previous file", "", ":root{--a:1;--b:2}", []tokens.Change{{"--a", "", "1"}, {"--b", "", "2"}}},
+		{"no previous file", "", ":root{--a:1;--b:2}", []tokens.Change{{Token: "--a", New: "1"}, {Token: "--b", New: "2"}}},
 		{"added removed changed", ":root{--a:1;--b:2;--c:3}", ":root{--a:1;--b: 9 ;--d:4}",
-			[]tokens.Change{{"--b", "2", "9"}, {"--c", "3", ""}, {"--d", "", "4"}}},
+			[]tokens.Change{{Token: "--b", Old: "2", New: "9"}, {Token: "--c", Old: "3"}, {Token: "--d", New: "4"}}},
 		{"unchanged", ":root{--a:1}", ":root{--a:1}", nil},
 	}
 	for _, tt := range tests {
