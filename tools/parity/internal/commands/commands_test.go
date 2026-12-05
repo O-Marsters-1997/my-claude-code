@@ -1,15 +1,63 @@
 package commands_test
 
 import (
+	"bytes"
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/urfave/cli/v3"
 
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/commands"
 )
+
+func TestDirection(t *testing.T) {
+	root := t.TempDir()
+	proto := filepath.Join(root, "design", "prototype")
+	for path, body := range map[string]string{
+		filepath.Join(proto, "a.html"):                 "<p>\n",
+		filepath.Join(root, "design", "manifest.toml"): "[[pair]]\nid='a'\nprototype='a.html'\n",
+		filepath.Join(root, ".gitignore"):              "design/prototype/\n",
+	} {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	git := func(dir string, args ...string) string {
+		cmd := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...)
+		cmd.Dir = dir
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v: %s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	git(proto, "init", "-q")
+	git(proto, "add", ".")
+	git(proto, "commit", "-qm", "p")
+	sha := git(proto, "rev-parse", "HEAD")
+	if err := os.WriteFile(filepath.Join(root, "design", "prototype-ref"), []byte(sha), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git(root, "init", "-q")
+	git(root, "add", ".")
+	git(root, "commit", "-qm", "a")
+
+	var out bytes.Buffer
+	app := &cli.Command{Name: "parity", Commands: commands.Router(), Writer: &out}
+	if err := app.Run(context.Background(), []string{"parity", "direction", "--root", root}); err != nil {
+		t.Fatal(err)
+	}
+	if want := "a\tin-sync\tapp: \tprototype: \n"; out.String() != want {
+		t.Errorf("direction output = %q, want %q", out.String(), want)
+	}
+}
 
 func TestCheck(t *testing.T) {
 	tests := []struct {

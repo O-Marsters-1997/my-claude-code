@@ -3,9 +3,11 @@ package commands
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/direction"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/fixture"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/manifest"
 )
@@ -20,7 +22,30 @@ func Router() []*cli.Command {
 			&cli.StringFlag{Name: "root", Value: ".", Usage: "repo root holding design/manifest.toml"},
 		},
 		Action: check,
+	}, {
+		Name:  "direction",
+		Usage: "report which side of each pair is behind the prototype ref",
+		Flags: []cli.Flag{
+			&cli.StringFlag{Name: "root", Value: ".", Usage: "repo root holding design/manifest.toml"},
+		},
+		Action: directionReport,
 	}}
+}
+
+func directionReport(ctx context.Context, cmd *cli.Command) error {
+	root := cmd.String("root")
+	m, err := manifest.Load(root)
+	if err != nil {
+		return cli.Exit(err.Error(), exitBadInput)
+	}
+	reports, err := direction.Pairs(ctx, root, m)
+	if err != nil {
+		return cli.Exit(err.Error(), exitBadInput)
+	}
+	for _, r := range reports {
+		fmt.Fprintf(cmd.Root().Writer, "%s\t%s\tapp: %s\tprototype: %s\n", r.Pair, r.Status, strings.Join(r.AppFiles, ", "), strings.Join(r.PrototypeFiles, ", "))
+	}
+	return nil
 }
 
 func check(ctx context.Context, cmd *cli.Command) error {
