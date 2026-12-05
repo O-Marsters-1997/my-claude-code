@@ -310,7 +310,7 @@ func TestMap(t *testing.T) {
 		false: {Unmapped: []compare.Candidate{{Selector: ".rail-item", Text: "Home"}, {Selector: ".a", Text: "x"}, {Selector: ".b", Text: "x"}}},
 	}}
 	var out bytes.Buffer
-	app := &cli.Command{Name: "parity", Writer: &out, Commands: commands.Router(m)}
+	app := &cli.Command{Name: "parity", Writer: &out, Commands: commands.Router(m, nil)}
 	if err := app.Run(context.Background(), []string{"parity", "map", "--root", root, "--pair", "rail"}); err != nil {
 		t.Fatal(err)
 	}
