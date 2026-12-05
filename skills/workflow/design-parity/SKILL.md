@@ -1,7 +1,7 @@
 ---
 name: design-parity
 description: >
-  Keeps a design prototype and the real app matched with the `parity` CLI. Use when the user says
+  Keeps a design prototype and the real app matched with `parity`. Use when the user says
   "sync the prototype", "make the prototype match the app", "does the prototype match", "parity
   check", "which side changed", or after changing the app or the prototype. Covers app to
   prototype (apply `parity check` mismatch lines to the prototype), prototype to app (`parity
