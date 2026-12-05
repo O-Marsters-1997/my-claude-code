@@ -1,0 +1,141 @@
+package manifest
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/BurntSushi/toml"
+)
+
+type Manifest struct {
+	Parity Settings `toml:"parity"`
+	Pairs  []Pair   `toml:"pair"`
+}
+
+type Settings struct {
+	Prototype     string `toml:"prototype"`      // default "design/prototype"
+	Ref           string `toml:"ref"`            // default "design/prototype-ref"
+	AppURL        string `toml:"app_url"`        // "http://…" or "file:<path holding the URL>"
+	Widths        []int  `toml:"widths"`         // default [1440, 390]
+	TokensCommand string `toml:"tokens_command"` // prints :root custom properties
+}
+
+type Pair struct {
+	ID        string      `toml:"id"`
+	Route     string      `toml:"route"`
+	Prototype string      `toml:"prototype"` // page under Settings.Prototype, may carry ?query
+	Fixture   string      `toml:"fixture"`   // shell command, run from the repo root
+	Elements  []Element   `toml:"element"`
+	States    []State     `toml:"state"`
+	Known     []KnownDiff `toml:"known"`
+}
+
+type Element struct {
+	Name      string `toml:"name"`
+	Prototype string `toml:"prototype"`
+	App       string `toml:"app"`
+}
+
+type State struct {
+	Name      string `toml:"name"`
+	Width     int    `toml:"width"` // 0 means every Settings.Widths entry
+	App       Side   `toml:"app"`
+	Prototype Side   `toml:"prototype"`
+}
+
+type Side struct {
+	Query string `toml:"query"`
+	Steps []Step `toml:"steps"`
+}
+
+type StepKind string
+
+const (
+	StepClick        StepKind = "click"
+	StepHover        StepKind = "hover"
+	StepLocalStorage StepKind = "localStorage"
+)
+
+type Step struct {
+	Kind     StepKind `toml:"kind"`
+	Selector string   `toml:"selector"` // click, hover
+	Key      string   `toml:"key"`      // localStorage
+	Value    string   `toml:"value"`    // localStorage
+}
+
+type KnownDiff struct {
+	Element   string `toml:"element"`
+	Property  string `toml:"property"`
+	State     string `toml:"state"` // empty matches every state
+	App       string `toml:"app"`
+	Prototype string `toml:"prototype"`
+	Reason    string `toml:"reason"`
+}
+
+// Load reads design/manifest.toml under root, applies defaults and validates it.
+func Load(root string) (Manifest, error) {
+	path := filepath.Join(root, "design", "manifest.toml")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return Manifest{}, fmt.Errorf("read manifest: %w", err)
+	}
+	var m Manifest
+	if err := toml.Unmarshal(data, &m); err != nil {
+		return Manifest{}, fmt.Errorf("parse manifest %s: %w", path, err)
+	}
+	if m.Parity.Prototype == "" {
+		m.Parity.Prototype = "design/prototype"
+	}
+	if m.Parity.Ref == "" {
+		m.Parity.Ref = "design/prototype-ref"
+	}
+	if len(m.Parity.Widths) == 0 {
+		m.Parity.Widths = []int{1440, 390}
+	}
+	if err := m.validate(); err != nil {
+		return Manifest{}, err
+	}
+	return m, nil
+}
+
+func (m Manifest) validate() error {
+	ids := map[string]bool{}
+	for _, p := range m.Pairs {
+		if ids[p.ID] {
+			return fmt.Errorf("pair %q: duplicate pair id", p.ID)
+		}
+		ids[p.ID] = true
+		if err := p.validate(); err != nil {
+			return fmt.Errorf("pair %q: %w", p.ID, err)
+		}
+	}
+	return nil
+}
+
+func (p Pair) validate() error {
+	elements := map[string]bool{}
+	for _, e := range p.Elements {
+		if elements[e.Name] {
+			return fmt.Errorf("duplicate element %q", e.Name)
+		}
+		elements[e.Name] = true
+	}
+	for _, s := range p.States {
+		for _, side := range []Side{s.App, s.Prototype} {
+			for _, st := range side.Steps {
+				switch st.Kind {
+				case StepClick, StepHover, StepLocalStorage:
+				default:
+					return fmt.Errorf("state %q: unknown step kind %q", s.Name, st.Kind)
+				}
+			}
+		}
+	}
+	for _, k := range p.Known {
+		if !elements[k.Element] {
+			return fmt.Errorf("known difference names unknown element %q", k.Element)
+		}
+	}
+	return nil
+}

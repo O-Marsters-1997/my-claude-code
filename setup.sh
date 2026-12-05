@@ -52,9 +52,18 @@ mkdir -p "$CLAUDE/bin"
 echo "reflect: built $CLAUDE/bin/reflect"
 (cd "$REPO/tools/fleet" && go build -ldflags "-X main.Version=$(git -C "$REPO" describe --tags --always --dirty) -X main.Commit=$(git -C "$REPO" rev-parse --short HEAD) -X main.Date=$(date -u +%Y-%m-%d)" -o "$CLAUDE/bin/fleet" ./cmd/fleet)
 echo "fleet: built $CLAUDE/bin/fleet"
+(cd "$REPO/tools/parity" && go build -ldflags "-X main.Version=$(git -C "$REPO" describe --tags --always --dirty) -X main.Commit=$(git -C "$REPO" rev-parse --short HEAD) -X main.Date=$(date -u +%Y-%m-%d)" -o "$CLAUDE/bin/parity" ./cmd/parity)
+echo "parity: built $CLAUDE/bin/parity"
+if (cd "$REPO/tools/parity" && go run github.com/playwright-community/playwright-go/cmd/playwright install chromium); then
+  echo "parity: installed chromium"
+else
+  echo "parity: chromium install failed; parity check will not run until it succeeds" >&2
+fi
 mkdir -p ~/.local/bin
 ln -sfn "$CLAUDE/bin/fleet" ~/.local/bin/fleet
 echo "fleet: linked ~/.local/bin/fleet"
+ln -sfn "$CLAUDE/bin/parity" ~/.local/bin/parity
+echo "parity: linked ~/.local/bin/parity"
 ln -sfn "$CLAUDE/bin/reflect" ~/.local/bin/reflect
 echo "reflect: linked ~/.local/bin/reflect"
 if [ -x "$CLAUDE/bin/reflect" ]; then

@@ -1,0 +1,72 @@
+package compare_test
+
+import (
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/compare"
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/manifest"
+)
+
+type props = map[compare.Property]string
+
+func snap(p props) compare.Snapshot {
+	return compare.Snapshot{Nodes: map[string]compare.Node{"x": {Found: true, Props: p}}}
+}
+
+func TestCompare(t *testing.T) {
+	mm := func(p compare.Property, a, b string) []compare.Mismatch {
+		return []compare.Mismatch{{Element: "x", State: "s", Width: 1440, Property: p, App: a, Prototype: b}}
+	}
+	known := func(state, a, b string) []manifest.KnownDiff {
+		return []manifest.KnownDiff{{Element: "x", Property: "display", State: state, App: a, Prototype: b}}
+	}
+	tests := []struct {
+		name      string
+		app, prot props
+		known     []manifest.KnownDiff
+		want      []compare.Mismatch
+		wantStale int
+	}{
+		{"length within tolerance", props{compare.PropPaddingTop: "10px"}, props{compare.PropPaddingTop: "10.5px"}, nil, nil, 0},
+		{"length past tolerance", props{compare.PropPaddingTop: "10px"}, props{compare.PropPaddingTop: "10.6px"}, nil, mm(compare.PropPaddingTop, "10px", "10.6px"), 0},
+		{"colour within dE", props{compare.PropColor: "oklch(0.5 0.1 120)"}, props{compare.PropColor: "oklch(0.505 0.1 120)"}, nil, nil, 0},
+		{"colour past dE", props{compare.PropColor: "oklch(0.5 0.1 120)"}, props{compare.PropColor: "oklch(0.52 0.1 120)"}, nil, mm(compare.PropColor, "oklch(0.5 0.1 120)", "oklch(0.52 0.1 120)"), 0},
+		{"inline skips box", props{compare.PropDisplay: "inline", compare.PropWidth: "10px"}, props{compare.PropDisplay: "inline", compare.PropWidth: "90px"}, nil, nil, 0},
+		{"one side inline skips box but not colour", props{compare.PropDisplay: "inline", compare.PropWidth: "10px", compare.PropColor: "red"}, props{compare.PropDisplay: "block", compare.PropWidth: "90px", compare.PropColor: "blue"}, nil,
+			[]compare.Mismatch{
+				{Element: "x", State: "s", Width: 1440, Property: compare.PropColor, App: "red", Prototype: "blue"},
+				{Element: "x", State: "s", Width: 1440, Property: compare.PropDisplay, App: "inline", Prototype: "block"},
+			}, 0},
+		{"colour at dE 1 fails", props{compare.PropColor: "oklch(0.5 0.1 120)"}, props{compare.PropColor: "oklch(0.51 0.1 120)"}, nil, mm(compare.PropColor, "oklch(0.5 0.1 120)", "oklch(0.51 0.1 120)"), 0},
+		{"known wrong element is stale", props{compare.PropDisplay: "flex"}, props{compare.PropDisplay: "grid"},
+			[]manifest.KnownDiff{{Element: "y", Property: "display", App: "flex", Prototype: "grid"}}, mm(compare.PropDisplay, "flex", "grid"), 1},
+		{"non-length compares exactly", props{compare.PropDisplay: "flex"}, props{compare.PropDisplay: "grid"}, nil, mm(compare.PropDisplay, "flex", "grid"), 0},
+		{"known silences", props{compare.PropDisplay: "flex"}, props{compare.PropDisplay: "grid"}, known("", "flex", "grid"), nil, 0},
+		{"known other state does not silence", props{compare.PropDisplay: "flex"}, props{compare.PropDisplay: "grid"}, known("other", "flex", "grid"), mm(compare.PropDisplay, "flex", "grid"), 1},
+		{"known value changed", props{compare.PropDisplay: "flex"}, props{compare.PropDisplay: "block"}, known("", "flex", "grid"), mm(compare.PropDisplay, "flex", "block"), 1},
+		{"stale known", props{compare.PropDisplay: "flex"}, props{compare.PropDisplay: "flex"}, known("", "flex", "grid"), nil, 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := compare.Compare("s", 1440, snap(tt.app), snap(tt.prot), tt.known)
+			if diff := cmp.Diff(tt.want, got.Mismatches); diff != "" {
+				t.Errorf("mismatches (-want +got):\n%s", diff)
+			}
+			if len(got.Stale) != tt.wantStale {
+				t.Errorf("stale = %d, want %d", len(got.Stale), tt.wantStale)
+			}
+		})
+	}
+}
+
+func TestCompare_missingAndWarnings(t *testing.T) {
+	app := compare.Snapshot{Nodes: map[string]compare.Node{"a": {Found: true}, "b": {}}, Unmapped: []compare.Candidate{{Selector: "u", Text: "t"}}, Unserved: []string{"/api/x"}}
+	prot := compare.Snapshot{Nodes: map[string]compare.Node{"a": {}, "c": {Found: true}}, Unmapped: []compare.Candidate{{Selector: "cls"}}}
+	got := compare.Compare("s", 390, app, prot, nil)
+	want := compare.Result{Missing: []string{"a", "b", "c"}, UnmappedApp: []string{"u"}, UnmappedPrototype: []string{"cls"}, Unserved: []string{"/api/x"}}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
+	}
+}
