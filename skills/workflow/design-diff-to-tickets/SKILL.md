@@ -7,7 +7,7 @@ description: >
   from `DESIGN.md` front matter, the prototype's changes since the app last built a design,
   `design/manifest` and the `just design-shots` report, then cuts one ticket per affected screen
   or component. Not for a feature with no prototype change (use to-tickets), a single ad-hoc fix
-  (use file-issue), or making the prototype match the app (use prototype-sync).
+  (use file-issue), or making the prototype match the app (use design-parity).
 ---
 
 # Design diff to tickets
@@ -28,6 +28,9 @@ repo. If it's a symlink that doesn't resolve, run the repo's recipe for making i
 
 ## 2. Gather the evidence
 
+- `parity direction`, which says per pair whether the app, the prototype or both moved. Ticket
+  only the pairs where the prototype moved. For `both`, ask the user which side wins before
+  cutting anything.
 - The design diff. Which command you use depends on where the prototype lives.
   - If it's in its own repo, diff from the commit in `design/prototype-ref` to the prototype's
     `HEAD`. That ref is the last design the app built. Use the repo's recipe if it has one
@@ -60,8 +63,9 @@ Only merge pairs that share a component and can't be changed separately. Write e
 - a title that names the outcome (`Match the ticket card to the new prototype`)
 - what changed, taken from the diff and the shots, noting both screen sizes
 - the prototype files and the manifest target (story or route), with paths read from the manifest
-- acceptance criteria: the design-shots pair matches at 1440px and 390px, and the frontend
-  definition of done holds
+- acceptance criteria: the frontend definition of done holds, plus these two lines for the pair:
+  - `parity check --pair <id>` passes.
+  - Mismatch lines at ticket time: <pasted `parity check --pair <id>` output>
 - `Blocked by` wherever one ticket changes a shared component another ticket uses
 
 Token and `DESIGN.md` changes that affect many screens get their own ticket first, and the rest
