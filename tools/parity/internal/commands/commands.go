@@ -13,7 +13,7 @@ import (
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/tokens"
 )
 
-func Router(m check.Measurer) []*cli.Command {
+func Router(m check.Measurer, s check.Shooter) []*cli.Command {
 	return []*cli.Command{{
 		Name:  "check",
 		Usage: "compare the app with its prototype and print mismatch lines",
@@ -41,6 +41,34 @@ func Router(m check.Measurer) []*cli.Command {
 				return cli.Exit(err.Error(), code)
 			case code != check.ExitPass:
 				return cli.Exit("", code)
+			}
+			return nil
+		},
+	}, {
+		Name:  "shots",
+		Usage: "screenshot both sides of each pair into design/shots",
+		Flags: []cli.Flag{
+			&cli.StringFlag{Name: "root", Value: ".", Usage: "repo root holding design/manifest.toml"},
+			&cli.StringFlag{Name: "pair", Usage: "shoot only this pair id"},
+			&cli.StringFlag{Name: "state", Usage: "shoot only this state"},
+			&cli.IntFlag{Name: "width", Usage: "shoot only this width, in px"},
+		},
+		Action: func(ctx context.Context, cmd *cli.Command) error {
+			root := cmd.String("root")
+			mf, err := manifest.Load(root)
+			if err != nil {
+				return cli.Exit(err.Error(), check.ExitSetup)
+			}
+			code, err := check.Shots(ctx, check.Options{
+				Root:     root,
+				Manifest: mf,
+				Pair:     cmd.String("pair"),
+				State:    cmd.String("state"),
+				Width:    int(cmd.Int("width")),
+				Shooter:  s,
+			})
+			if err != nil {
+				return cli.Exit(err.Error(), code)
 			}
 			return nil
 		},

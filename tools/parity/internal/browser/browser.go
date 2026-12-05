@@ -81,44 +81,75 @@ func (c *Chromium) Close() error {
 }
 
 func (c *Chromium) Measure(ctx context.Context, t Target) (compare.Snapshot, error) {
+	var snap compare.Snapshot
+	err := c.withPage(ctx, t, func(page playwright.Page, sv *served) error {
+		var err error
+		if snap, err = measure(page, t); err != nil {
+			return err
+		}
+		if sv != nil {
+			snap.Unserved = sv.unserved()
+			return sv.err()
+		}
+		return nil
+	})
+	return snap, err
+}
+
+func (c *Chromium) Screenshot(ctx context.Context, t Target, path string) error {
+	return c.withPage(ctx, t, func(page playwright.Page, sv *served) error {
+		if _, err := page.Screenshot(playwright.PageScreenshotOptions{Path: playwright.String(path), FullPage: playwright.Bool(true)}); err != nil {
+			return fmt.Errorf("screenshot %s: %w", t.URL, err)
+		}
+		if sv != nil {
+			return sv.err()
+		}
+		return nil
+	})
+}
+
+func (c *Chromium) withPage(ctx context.Context, t Target, fn func(playwright.Page, *served) error) error {
 	if err := ctx.Err(); err != nil {
-		return compare.Snapshot{}, err
+		return err
 	}
 	b, err := c.launch()
 	if err != nil {
-		return compare.Snapshot{}, err
+		return err
 	}
 	bc, err := b.NewContext(playwright.BrowserNewContextOptions{
 		Viewport: &playwright.Size{Width: t.Width, Height: viewportHeight},
 	})
 	if err != nil {
-		return compare.Snapshot{}, fmt.Errorf("open browser context: %w", err)
+		return fmt.Errorf("open browser context: %w", err)
 	}
-	snap, err := measure(bc, t)
-	return snap, errors.Join(err, bc.Close())
+	return errors.Join(load(bc, t, fn), bc.Close())
 }
 
-func measure(bc playwright.BrowserContext, t Target) (compare.Snapshot, error) {
-	var snap compare.Snapshot
+func load(bc playwright.BrowserContext, t Target, fn func(playwright.Page, *served) error) error {
 	var sv *served
 	if t.App {
 		var err error
 		if sv, err = intercept(bc, t); err != nil {
-			return snap, err
+			return err
 		}
 	}
 	page, err := bc.NewPage()
 	if err != nil {
-		return snap, fmt.Errorf("open page: %w", err)
+		return fmt.Errorf("open page: %w", err)
 	}
 	if _, err := page.Goto(t.URL, playwright.PageGotoOptions{WaitUntil: playwright.WaitUntilStateNetworkidle}); err != nil {
-		return snap, fmt.Errorf("load %s: %w", t.URL, err)
+		return fmt.Errorf("load %s: %w", t.URL, err)
 	}
 	for _, s := range t.Steps {
 		if err := runStep(page, s); err != nil {
-			return snap, err
+			return err
 		}
 	}
+	return fn(page, sv)
+}
+
+func measure(page playwright.Page, t Target) (compare.Snapshot, error) {
+	var snap compare.Snapshot
 	args, err := json.Marshal(map[string]any{"selectors": t.Selectors, "props": measuredProps, "app": t.App})
 	if err != nil {
 		return snap, fmt.Errorf("encode measurement args: %w", err)
@@ -142,10 +173,6 @@ func measure(bc playwright.BrowserContext, t Target) (compare.Snapshot, error) {
 		snap.Nodes[name] = compare.Node{Found: n.Found, Props: n.Props}
 	}
 	snap.Unmapped = out.Unmapped
-	if sv != nil {
-		snap.Unserved = sv.unserved()
-		return snap, sv.err()
-	}
 	return snap, nil
 }
 

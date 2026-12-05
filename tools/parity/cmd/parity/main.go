@@ -27,7 +27,7 @@ func main() {
 	defer stop()
 
 	chromium := &browser.Chromium{}
-	err := newRoot(chromium).Run(ctx, os.Args)
+	err := newRoot(chromium, chromium).Run(ctx, os.Args)
 	if closeErr := chromium.Close(); closeErr != nil {
 		fmt.Fprintln(os.Stderr, "parity:", closeErr)
 	}
@@ -46,7 +46,7 @@ func main() {
 	}
 }
 
-func newRoot(m check.Measurer) *cli.Command {
+func newRoot(m check.Measurer, s check.Shooter) *cli.Command {
 	return &cli.Command{
 		ExitErrHandler:        func(context.Context, *cli.Command, error) {},
 		Name:                  "parity",
@@ -66,6 +66,6 @@ func newRoot(m check.Measurer) *cli.Command {
 			slog.SetDefault(slog.New(slog.NewTextHandler(cmd.Root().ErrWriter, &slog.HandlerOptions{Level: level})))
 			return ctx, nil
 		},
-		Commands: commands.Router(m),
+		Commands: commands.Router(m, s),
 	}
 }

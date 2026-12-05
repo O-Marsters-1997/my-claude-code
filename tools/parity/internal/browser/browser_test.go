@@ -3,6 +3,7 @@ package browser_test
 import (
 	"context"
 	"encoding/json"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -45,6 +46,37 @@ func serve(t *testing.T) string {
 	}))
 	t.Cleanup(srv.Close)
 	return srv.URL
+}
+
+func TestChromium_Screenshot(t *testing.T) {
+	c := &browser.Chromium{}
+	t.Cleanup(func() {
+		if err := c.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	path := filepath.Join(t.TempDir(), "app.png")
+	fx := fixture.Fixture{"/api/rail?current=%2F": json.RawMessage(`"served"`)}
+	steps := []manifest.Step{{Kind: manifest.StepClick, Selector: "#card"}}
+	if err := c.Screenshot(context.Background(), browser.Target{URL: serve(t), Width: 800, Fixture: fx, Steps: steps, App: true}, path); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := f.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	cfg, err := png.DecodeConfig(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Width != 800 {
+		t.Errorf("screenshot width = %d, want 800", cfg.Width)
+	}
 }
 
 func TestChromium_Measure(t *testing.T) {
