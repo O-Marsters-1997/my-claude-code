@@ -71,7 +71,9 @@ async (args) => {
         if (r.cssRules) walk(r.cssRules);
       }
     };
-    for (const sheet of document.styleSheets) walk(sheet.cssRules);
+    for (const sheet of document.styleSheets) {
+      try { walk(sheet.cssRules); } catch (e) { if (e.name !== "SecurityError") throw e; }
+    }
     document.querySelectorAll("[class]").forEach((e) => {
       if (matched.has(e)) return;
       e.classList.forEach((c) => { if (ruled.has(c)) unmapped.add(c); });

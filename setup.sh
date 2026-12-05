@@ -54,8 +54,11 @@ echo "reflect: built $CLAUDE/bin/reflect"
 echo "fleet: built $CLAUDE/bin/fleet"
 (cd "$REPO/tools/parity" && go build -ldflags "-X main.Version=$(git -C "$REPO" describe --tags --always --dirty) -X main.Commit=$(git -C "$REPO" rev-parse --short HEAD) -X main.Date=$(date -u +%Y-%m-%d)" -o "$CLAUDE/bin/parity" ./cmd/parity)
 echo "parity: built $CLAUDE/bin/parity"
-(cd "$REPO/tools/parity" && go run github.com/playwright-community/playwright-go/cmd/playwright install chromium)
-echo "parity: installed chromium"
+if (cd "$REPO/tools/parity" && go run github.com/playwright-community/playwright-go/cmd/playwright install chromium); then
+  echo "parity: installed chromium"
+else
+  echo "parity: chromium install failed; parity check will not run until it succeeds" >&2
+fi
 mkdir -p ~/.local/bin
 ln -sfn "$CLAUDE/bin/fleet" ~/.local/bin/fleet
 echo "fleet: linked ~/.local/bin/fleet"
