@@ -12,8 +12,8 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/browser"
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/check"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/commands"
-	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/compare"
 )
 
 var (
@@ -26,15 +26,29 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err := newRoot().Run(ctx, os.Args); err != nil {
+	chromium := &browser.Chromium{}
+	err := newRoot(chromium).Run(ctx, os.Args)
+	if closeErr := chromium.Close(); closeErr != nil {
+		fmt.Fprintln(os.Stderr, "parity:", closeErr)
+	}
+	var exit cli.ExitCoder
+	switch {
+	case errors.As(err, &exit):
+		if msg := exit.Error(); msg != "" {
+			fmt.Fprintln(os.Stderr, msg)
+		}
+		stop()
+		os.Exit(exit.ExitCode())
+	case err != nil:
 		fmt.Fprintln(os.Stderr, "parity:", err)
 		stop()
 		os.Exit(1)
 	}
 }
 
-func newRoot() *cli.Command {
+func newRoot(m check.Measurer) *cli.Command {
 	return &cli.Command{
+		ExitErrHandler:        func(context.Context, *cli.Command, error) {},
 		Name:                  "parity",
 		Usage:                 "design parity between the app and its prototype",
 		Version:               fmt.Sprintf("%s (%s, %s)", Version, Commit, Date),
@@ -52,12 +66,6 @@ func newRoot() *cli.Command {
 			slog.SetDefault(slog.New(slog.NewTextHandler(cmd.Root().ErrWriter, &slog.HandlerOptions{Level: level})))
 			return ctx, nil
 		},
-		Commands: commands.Router(noBrowser{}),
+		Commands: commands.Router(m),
 	}
-}
-
-type noBrowser struct{}
-
-func (noBrowser) Measure(context.Context, browser.Target) (compare.Snapshot, error) {
-	return compare.Snapshot{}, errors.New("no Chromium measurer is wired in yet")
 }

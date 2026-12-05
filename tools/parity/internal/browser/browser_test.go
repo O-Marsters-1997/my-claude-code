@@ -1,0 +1,134 @@
+package browser_test
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/browser"
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/compare"
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/fixture"
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/manifest"
+)
+
+const page = `<!doctype html>
+<style>
+  body { margin: 0 }
+  .card { position: absolute; top: 10px; left: 20px; width: 100px; height: 40px; padding: 4px;
+          background-color: oklch(0.5 0.1 200); color: rgb(255 0 0); display: flex }
+  .card:hover { padding: 8px }
+  .card.open { height: 80px }
+  .loose { display: block }
+  .plain { display: block }
+</style>
+<div class="card" data-component="Card" id="card">hi</div>
+<div class="loose" data-component="Loose" id="loose">x</div>
+<div class="plain">y</div>
+<script>
+  if (localStorage.getItem("theme") === "dark") document.getElementById("card").style.display = "block";
+  document.getElementById("card").addEventListener("click", (e) => e.currentTarget.classList.add("open"));
+  fetch("/api/rail?current=%2F").then((r) => r.text()).then((t) => document.getElementById("loose").textContent = t);
+  fetch("/api/missing");
+  fetch("/stream").catch(() => {});
+</script>`
+
+func serve(t *testing.T) string {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(page))
+	}))
+	t.Cleanup(srv.Close)
+	return srv.URL
+}
+
+func TestChromium_Measure(t *testing.T) {
+	url := serve(t)
+	sel := map[string]string{"card": "#card", "ghost": "#nope"}
+	fx := fixture.Fixture{"/api/rail?current=%2F": json.RawMessage(`"served"`)}
+	c := &browser.Chromium{}
+	t.Cleanup(func() {
+		if err := c.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	t.Run("box, computed values and oklch colours", func(t *testing.T) {
+		got, err := c.Measure(context.Background(), browser.Target{URL: url, Width: 800, Fixture: fx, Selectors: sel, App: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		card := got.Nodes["card"]
+		for prop, want := range map[compare.Property]string{
+			compare.PropTop: "10px", compare.PropLeft: "20px", compare.PropWidth: "108px", compare.PropHeight: "48px",
+			compare.PropPaddingTop: "4px", compare.PropDisplay: "flex",
+			compare.PropBackground: "oklch(0.5000 0.1000 200.00 / 1.000)",
+			compare.PropColor:      "oklch(0.6280 0.2577 29.23 / 1.000)",
+		} {
+			if card.Props[prop] != want {
+				t.Errorf("card %s = %q, want %q", prop, card.Props[prop], want)
+			}
+		}
+		if !card.Found || got.Nodes["ghost"].Found {
+			t.Errorf("Found card=%v ghost=%v, want true false", card.Found, got.Nodes["ghost"].Found)
+		}
+		if diff := cmp.Diff([]string{"Loose"}, got.Unmapped); diff != "" {
+			t.Errorf("Unmapped (-want +got):\n%s", diff)
+		}
+	})
+
+	t.Run("fixture interception", func(t *testing.T) {
+		got, err := c.Measure(context.Background(), browser.Target{URL: url, Width: 800, Fixture: fx, Selectors: sel, App: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if diff := cmp.Diff([]string{"/api/missing"}, got.Unserved); diff != "" {
+			t.Errorf("Unserved (-want +got):\n%s", diff)
+		}
+	})
+
+	t.Run("steps change what is measured", func(t *testing.T) {
+		tests := []struct {
+			name string
+			step manifest.Step
+			prop compare.Property
+			want string
+		}{
+			{"click", manifest.Step{Kind: manifest.StepClick, Selector: "#card"}, compare.PropHeight, "96px"},
+			{"hover", manifest.Step{Kind: manifest.StepHover, Selector: "#card"}, compare.PropPaddingTop, "8px"},
+			{"localStorage", manifest.Step{Kind: manifest.StepLocalStorage, Key: "theme", Value: "dark"}, compare.PropDisplay, "block"},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				got, err := c.Measure(context.Background(), browser.Target{
+					URL: url, Width: 800, Fixture: fx, Selectors: sel, App: true, Steps: []manifest.Step{tt.step},
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if v := got.Nodes["card"].Props[tt.prop]; v != tt.want {
+					t.Errorf("card %s after %s = %q, want %q", tt.prop, tt.name, v, tt.want)
+				}
+			})
+		}
+	})
+
+	t.Run("prototype unmapped classes", func(t *testing.T) {
+		file := filepath.Join(t.TempDir(), "p.html")
+		if err := os.WriteFile(file, []byte(page), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		got, err := c.Measure(context.Background(), browser.Target{URL: "file://" + file, Width: 800, Selectors: map[string]string{"card": ".card"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if diff := cmp.Diff([]string{"loose", "plain"}, got.Unmapped); diff != "" {
+			t.Errorf("Unmapped (-want +got):\n%s", diff)
+		}
+	})
+}
