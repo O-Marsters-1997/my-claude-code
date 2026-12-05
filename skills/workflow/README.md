@@ -161,7 +161,7 @@ the rest sit beside the suite:
 | `triage-issue` | `ticket-tracker` | bug-driven tickets, a second door straight to the board that bypasses the spine |
 | `file-issue` | nobody, run it yourself | one ad-hoc ticket with no feature label, picked up by `/implement`, a third door to the board. Its inbox mode files a bare `inbox` issue for `/sweep` |
 | `design-diff-to-tickets` | nobody, run it yourself | a design prototype change cut into scoped tickets. It reads the prototype's diff since `design/prototype-ref`, or the in-repo path from `DESIGN.md` front matter, plus `design/manifest` and the `just design-shots` report |
-| `prototype-sync` | nobody, run it yourself, usually as the Open Design agent | the prototype rebuilt one screen at a time to match the app's `snapshots/`, using the app's own CSS and component markup. It works in the opposite direction to `design-diff-to-tickets` |
+| `design-parity` | nobody, run it yourself | keeps the prototype and the app matched with the `parity` CLI: apply `parity check` mismatches to the prototype, route prototype changes to `design-diff-to-tickets`, and ask which side wins when both moved |
 | `sweep` | nobody, run it yourself | many small fixes (the `inbox` issues plus any pasted) clustered by file into tickets under one `sweep-YYYY-MM-DD` label, run with `/fleet dispatch`, a fourth door to the board |
 | `pr` | whoever opens a PR; it triggers on its own description | the draft PR's title and body: visual Summary, Evidence, Merge Danger, `Closes` lines |
 | `fix-ci` | nobody, run it yourself | red checks on PRs `/implement` or `/fleet` opened: diagnose from the failed logs, one cheap local check, push, watch CI in the background. Takes a run, a job, a PR, or nothing |
