@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -10,7 +11,9 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/browser"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/commands"
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/compare"
 )
 
 var (
@@ -49,6 +52,12 @@ func newRoot() *cli.Command {
 			slog.SetDefault(slog.New(slog.NewTextHandler(cmd.Root().ErrWriter, &slog.HandlerOptions{Level: level})))
 			return ctx, nil
 		},
-		Commands: commands.Router(),
+		Commands: commands.Router(noBrowser{}),
 	}
+}
+
+type noBrowser struct{}
+
+func (noBrowser) Measure(context.Context, browser.Target) (compare.Snapshot, error) {
+	return compare.Snapshot{}, errors.New("no Chromium measurer is wired in yet")
 }
