@@ -12,8 +12,9 @@ description: >
 
 # Design parity
 
-`parity` compares the app with its prototype pair by pair. A pair `<id>` maps one prototype
-screen or component to its app route or story.
+`parity` reads `design/manifest.toml` in the app repo, which names the prototype and every pair,
+and compares the two sides pair by pair. It measures both in Chromium through Playwright, so
+Chromium must be installed on the machine.
 
 ## Workflow rule
 
@@ -27,7 +28,7 @@ Stating this first stops the prototype and the app drifting in both directions a
 Run from the app repo.
 
 1. Edit the app.
-2. Run `parity check --pair <id>`.
+2. Run `parity check`. Add `--pair <id>` to narrow it to one pair.
 3. Plan the screens and wait for the user's OK before editing the prototype. One approval up front
    beats the user finding half-synced screens.
 4. Apply each mismatch line to the prototype's CSS or markup until the check passes.
@@ -35,7 +36,7 @@ Run from the app repo.
 
 ## Prototype to app
 
-Run `parity direction`, then `design-diff-to-tickets`.
+Run `design-diff-to-tickets`. It runs `parity direction` itself.
 
 ## Both moved
 

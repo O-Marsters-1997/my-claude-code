@@ -28,6 +28,9 @@ repo. If it's a symlink that doesn't resolve, run the repo's recipe for making i
 
 ## 2. Gather the evidence
 
+- `parity direction`, which says per pair whether the app, the prototype or both moved. Ticket
+  only the pairs where the prototype moved. For `both`, ask the user which side wins before
+  cutting anything.
 - The design diff. Which command you use depends on where the prototype lives.
   - If it's in its own repo, diff from the commit in `design/prototype-ref` to the prototype's
     `HEAD`. That ref is the last design the app built. Use the repo's recipe if it has one
