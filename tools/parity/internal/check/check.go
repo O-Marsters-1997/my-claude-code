@@ -74,6 +74,45 @@ func Run(ctx context.Context, o Options) (int, error) {
 	return r.finish()
 }
 
+func MeasureDefault(ctx context.Context, o Options) (app, proto compare.Snapshot, err error) {
+	i := slices.IndexFunc(o.Manifest.Pairs, func(p manifest.Pair) bool { return p.ID == o.Pair })
+	if i < 0 {
+		return app, proto, fmt.Errorf("no pair %q in manifest", o.Pair)
+	}
+	p := o.Manifest.Pairs[i]
+	appURL, err := resolveAppURL(o.Root, o.Manifest.Parity.AppURL)
+	if err != nil {
+		return app, proto, err
+	}
+	if err := ping(ctx, appURL); err != nil {
+		return app, proto, fmt.Errorf("start the app: just web-dev (%w)", err)
+	}
+	var fx fixture.Fixture
+	if p.Fixture != "" {
+		if fx, err = fixture.Run(ctx, o.Root, p.Fixture); err != nil {
+			return app, proto, fmt.Errorf("pair %q: %w", p.ID, err)
+		}
+	}
+	appSel, protoSel := map[string]string{}, map[string]string{}
+	for _, e := range p.Elements {
+		appSel[e.Name], protoSel[e.Name] = e.App, e.Prototype
+	}
+	w := o.Manifest.Parity.Widths[0]
+	app, err = o.Measurer.Measure(ctx, browser.Target{
+		URL: strings.TrimRight(appURL, "/") + p.Route, Width: w, Fixture: fx, Selectors: appSel, App: true,
+	})
+	if err != nil {
+		return app, proto, fmt.Errorf("measure app: %w", err)
+	}
+	proto, err = o.Measurer.Measure(ctx, browser.Target{
+		URL: "file://" + filepath.Join(o.Root, o.Manifest.Parity.Prototype, p.Prototype), Width: w, Selectors: protoSel,
+	})
+	if err != nil {
+		return app, proto, fmt.Errorf("measure prototype: %w", err)
+	}
+	return app, proto, nil
+}
+
 type report struct {
 	o        Options
 	failed   bool

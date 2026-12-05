@@ -24,7 +24,7 @@ type Target struct {
 	Fixture   fixture.Fixture // nil for the prototype side
 	Steps     []manifest.Step
 	Selectors map[string]string // Element.Name → selector for this side
-	App       bool              // true: unmapped = data-component values; false: prototype classes
+	App       bool              // true: unmapped = data-component elements; false: classed prototype elements
 }
 
 //go:embed measure.js
@@ -132,7 +132,7 @@ func measure(bc playwright.BrowserContext, t Target) (compare.Snapshot, error) {
 			Found bool
 			Props map[compare.Property]string
 		}
-		Unmapped []string
+		Unmapped []compare.Candidate
 	}
 	if err := json.Unmarshal([]byte(raw.(string)), &out); err != nil {
 		return snap, fmt.Errorf("parse measurement of %s: %w", t.URL, err)

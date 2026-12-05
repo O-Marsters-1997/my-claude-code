@@ -77,7 +77,7 @@ func TestChromium_Measure(t *testing.T) {
 		if !card.Found || got.Nodes["ghost"].Found {
 			t.Errorf("Found card=%v ghost=%v, want true false", card.Found, got.Nodes["ghost"].Found)
 		}
-		if diff := cmp.Diff([]string{"Loose"}, got.Unmapped); diff != "" {
+		if diff := cmp.Diff([]compare.Candidate{{Selector: `[data-component="Loose"]`, Text: `"served"`}}, got.Unmapped); diff != "" {
 			t.Errorf("Unmapped (-want +got):\n%s", diff)
 		}
 	})
@@ -127,7 +127,7 @@ func TestChromium_Measure(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if diff := cmp.Diff([]string{"loose", "plain"}, got.Unmapped); diff != "" {
+		if diff := cmp.Diff([]compare.Candidate{{Selector: ".loose", Text: "x"}, {Selector: ".plain", Text: "y"}}, got.Unmapped); diff != "" {
 			t.Errorf("Unmapped (-want +got):\n%s", diff)
 		}
 	})

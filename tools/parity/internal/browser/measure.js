@@ -58,10 +58,11 @@ async (args) => {
     nodes[name] = { found: true, props: out };
   }
 
-  const unmapped = new Set();
+  const unmapped = [];
+  const add = (selector, e) => unmapped.push({ selector, text: e.textContent.trim() });
   if (app) {
     document.querySelectorAll("[data-component]").forEach((e) => {
-      if (!matched.has(e)) unmapped.add(e.getAttribute("data-component"));
+      if (!matched.has(e)) add(`[data-component="${e.getAttribute("data-component")}"]`, e);
     });
   } else {
     const ruled = new Set();
@@ -76,8 +77,8 @@ async (args) => {
     }
     document.querySelectorAll("[class]").forEach((e) => {
       if (matched.has(e)) return;
-      e.classList.forEach((c) => { if (ruled.has(c)) unmapped.add(c); });
+      e.classList.forEach((c) => { if (ruled.has(c)) add(`.${c}`, e); });
     });
   }
-  return JSON.stringify({ nodes, unmapped: [...unmapped].sort() });
+  return JSON.stringify({ nodes, unmapped: unmapped.sort((a, b) => (a.selector + "\0" + a.text < b.selector + "\0" + b.text ? -1 : 1)) });
 }
