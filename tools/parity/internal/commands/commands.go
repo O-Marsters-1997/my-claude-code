@@ -2,11 +2,13 @@ package commands
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/urfave/cli/v3"
 
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/check"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/manifest"
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/tokens"
 )
 
 func Router(m check.Measurer) []*cli.Command {
@@ -40,5 +42,28 @@ func Router(m check.Measurer) []*cli.Command {
 			}
 			return nil
 		},
+	}, {
+		Name:  "tokens",
+		Usage: "run tokens_command, write <prototype>/tokens.css and print the token changes",
+		Flags: []cli.Flag{
+			&cli.StringFlag{Name: "root", Value: ".", Usage: "repo root holding design/manifest.toml"},
+		},
+		Action: writeTokens,
 	}}
+}
+
+func writeTokens(ctx context.Context, cmd *cli.Command) error {
+	root := cmd.String("root")
+	m, err := manifest.Load(root)
+	if err != nil {
+		return cli.Exit(err.Error(), check.ExitSetup)
+	}
+	changes, err := tokens.Write(ctx, root, m.Parity)
+	if err != nil {
+		return cli.Exit(err.Error(), check.ExitSetup)
+	}
+	for _, c := range changes {
+		fmt.Fprintf(cmd.Root().Writer, "%s: %q -> %q\n", c.Token, c.Old, c.New)
+	}
+	return nil
 }

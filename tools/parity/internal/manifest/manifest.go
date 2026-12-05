@@ -14,10 +14,11 @@ type Manifest struct {
 }
 
 type Settings struct {
-	Prototype string `toml:"prototype"` // default "design/prototype"
-	Ref       string `toml:"ref"`       // default "design/prototype-ref"
-	AppURL    string `toml:"app_url"`   // "http://…" or "file:<path holding the URL>"
-	Widths    []int  `toml:"widths"`    // default [1440, 390]
+	Prototype     string `toml:"prototype"`      // default "design/prototype"
+	Ref           string `toml:"ref"`            // default "design/prototype-ref"
+	AppURL        string `toml:"app_url"`        // "http://…" or "file:<path holding the URL>"
+	Widths        []int  `toml:"widths"`         // default [1440, 390]
+	TokensCommand string `toml:"tokens_command"` // prints :root custom properties
 }
 
 type Pair struct {
