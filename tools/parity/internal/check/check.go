@@ -1,0 +1,248 @@
+package check
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/browser"
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/compare"
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/fixture"
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/locate"
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/manifest"
+)
+
+type Measurer interface {
+	Measure(ctx context.Context, t browser.Target) (compare.Snapshot, error)
+}
+
+const (
+	ExitPass     = 0
+	ExitMismatch = 1 // any mismatch, missing element or unserved URL
+	ExitSetup    = 2 // app not answering at app_url, bad manifest, fixture command failed
+)
+
+type Options struct {
+	Root     string
+	Manifest manifest.Manifest
+	Pair     string
+	Width    int
+	Measurer Measurer
+	Out      io.Writer
+}
+
+var componentRE = regexp.MustCompile(`data-component="([^"]+)"`)
+
+func Run(ctx context.Context, o Options) (int, error) {
+	pairs := o.Manifest.Pairs
+	if o.Pair != "" {
+		pairs = slices.DeleteFunc(slices.Clone(pairs), func(p manifest.Pair) bool { return p.ID != o.Pair })
+		if len(pairs) == 0 {
+			return ExitSetup, fmt.Errorf("no pair %q in manifest", o.Pair)
+		}
+	}
+	appURL, err := resolveAppURL(o.Root, o.Manifest.Parity.AppURL)
+	if err != nil {
+		return ExitSetup, err
+	}
+	if err := ping(ctx, appURL); err != nil {
+		return ExitSetup, fmt.Errorf("start the app: just web-dev (%w)", err)
+	}
+	fixtures := make([]fixture.Fixture, len(pairs))
+	for i, p := range pairs {
+		if p.Fixture == "" {
+			continue
+		}
+		if fixtures[i], err = fixture.Run(ctx, o.Root, p.Fixture); err != nil {
+			return ExitSetup, fmt.Errorf("pair %q: %w", p.ID, err)
+		}
+	}
+
+	r := &report{o: o, seen: map[string]bool{}}
+	for i, p := range pairs {
+		if err := r.pair(ctx, p, appURL, fixtures[i]); err != nil {
+			return ExitSetup, fmt.Errorf("pair %q: %w", p.ID, err)
+		}
+	}
+	return r.finish()
+}
+
+type report struct {
+	o        Options
+	failed   bool
+	seen     map[string]bool
+	lines    []string
+	warnings []string
+}
+
+func (r *report) pair(ctx context.Context, p manifest.Pair, appURL string, fx fixture.Fixture) error {
+	settings := r.o.Manifest.Parity
+	appSel, protoSel := map[string]string{}, map[string]string{}
+	for _, e := range p.Elements {
+		appSel[e.Name], protoSel[e.Name] = e.App, e.Prototype
+	}
+	protoPage := "file://" + filepath.Join(r.o.Root, settings.Prototype, p.Prototype)
+	appPage := strings.TrimRight(appURL, "/") + p.Route
+
+	states := append([]manifest.State{{Name: "default"}}, p.States...)
+	runs := 0
+	staleCount := map[manifest.KnownDiff]int{}
+	for _, st := range states {
+		widths := settings.Widths
+		if st.Width != 0 {
+			widths = []int{st.Width}
+		}
+		for _, w := range widths {
+			if r.o.Width != 0 && r.o.Width != w {
+				continue
+			}
+			app, err := r.o.Measurer.Measure(ctx, browser.Target{
+				URL: withQuery(appPage, st.App.Query), Width: w, Fixture: fx, Steps: st.App.Steps, Selectors: appSel, App: true,
+			})
+			if err != nil {
+				return fmt.Errorf("measure app %s@%d: %w", st.Name, w, err)
+			}
+			proto, err := r.o.Measurer.Measure(ctx, browser.Target{
+				URL: withQuery(protoPage, st.Prototype.Query), Width: w, Steps: st.Prototype.Steps, Selectors: protoSel,
+			})
+			if err != nil {
+				return fmt.Errorf("measure prototype %s@%d: %w", st.Name, w, err)
+			}
+			res := compare.Compare(st.Name, w, app, proto, p.Known)
+			runs++
+			for _, m := range res.Mismatches {
+				if err := r.mismatch(p, m); err != nil {
+					return err
+				}
+			}
+			where := fmt.Sprintf("[%s@%d]", st.Name, w)
+			for _, name := range res.Missing {
+				r.warn(true, "missing %s %s", name, where)
+			}
+			for _, u := range res.Unserved {
+				r.warn(true, "unserved %s %s", u, where)
+			}
+			for _, u := range res.UnmappedApp {
+				r.warn(false, "unmapped app %s", u)
+			}
+			for _, u := range res.UnmappedPrototype {
+				r.warn(false, "unmapped prototype %s", u)
+			}
+			for _, k := range res.Stale {
+				staleCount[k]++
+			}
+		}
+	}
+	for _, k := range p.Known {
+		if runs > 0 && staleCount[k] == runs {
+			r.warn(false, "stale known difference %s %s app %s, prototype %s", k.Element, k.Property, k.App, k.Prototype)
+		}
+	}
+	return nil
+}
+
+func (r *report) mismatch(p manifest.Pair, m compare.Mismatch) error {
+	var el manifest.Element
+	for _, e := range p.Elements {
+		if e.Name == m.Element {
+			el = e
+		}
+	}
+	protoLocs, err := locate.Prototype(filepath.Join(r.o.Root, r.o.Manifest.Parity.Prototype), strings.TrimPrefix(el.Prototype, "."))
+	if err != nil {
+		return err
+	}
+	component := el.App
+	if sub := componentRE.FindStringSubmatch(el.App); sub != nil {
+		component = sub[1]
+	}
+	appLocs, err := locate.App(r.o.Root, component)
+	if err != nil {
+		return err
+	}
+	r.failed = true
+	r.lines = append(r.lines, fmt.Sprintf("%s [%s@%d] %s app %s, prototype %s (%s | %s)",
+		m.Element, m.State, m.Width, m.Property, m.App, m.Prototype, r.locs(protoLocs), r.locs(appLocs)))
+	return nil
+}
+
+func (r *report) locs(ls []locate.Location) string {
+	if len(ls) == 0 {
+		return "?"
+	}
+	parts := make([]string, len(ls))
+	for i, l := range ls {
+		file, err := filepath.Rel(r.o.Root, l.File)
+		if err != nil {
+			file = l.File
+		}
+		parts[i] = fmt.Sprintf("%s:%d", file, l.Line)
+	}
+	return strings.Join(parts, ", ")
+}
+
+func (r *report) warn(fails bool, format string, args ...any) {
+	line := fmt.Sprintf(format, args...)
+	if r.seen[line] {
+		return
+	}
+	r.seen[line] = true
+	r.failed = r.failed || fails
+	r.warnings = append(r.warnings, line)
+}
+
+func (r *report) finish() (int, error) {
+	for _, l := range slices.Concat(r.lines, r.warnings) {
+		if _, err := fmt.Fprintln(r.o.Out, l); err != nil {
+			return ExitSetup, fmt.Errorf("write report: %w", err)
+		}
+	}
+	if r.failed {
+		return ExitMismatch, nil
+	}
+	return ExitPass, nil
+}
+
+func withQuery(base, query string) string {
+	query = strings.TrimPrefix(query, "?")
+	switch {
+	case query == "":
+		return base
+	case strings.Contains(base, "?"):
+		return base + "&" + query
+	}
+	return base + "?" + query
+}
+
+func resolveAppURL(root, appURL string) (string, error) {
+	path, ok := strings.CutPrefix(appURL, "file:")
+	if !ok {
+		return appURL, nil
+	}
+	data, err := os.ReadFile(filepath.Join(root, path))
+	if err != nil {
+		return "", fmt.Errorf("read app_url file: %w", err)
+	}
+	return strings.TrimSpace(string(data)), nil
+}
+
+func ping(ctx context.Context, url string) error {
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return fmt.Errorf("build request: %w", err)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("get %s: %w", url, err)
+	}
+	return resp.Body.Close()
+}
