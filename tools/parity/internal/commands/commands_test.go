@@ -3,16 +3,70 @@ package commands_test
 import (
 	"bytes"
 	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
 	"github.com/urfave/cli/v3"
 
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/browser"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/commands"
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/compare"
 )
+
+type fakeMeasurer struct {
+	snaps map[bool]compare.Snapshot
+	calls []browser.Target
+}
+
+func (f *fakeMeasurer) Measure(_ context.Context, t browser.Target) (compare.Snapshot, error) {
+	f.calls = append(f.calls, t)
+	return f.snaps[t.App], nil
+}
+
+func node(display, padding string) compare.Node {
+	return compare.Node{Found: true, Props: map[compare.Property]string{compare.PropDisplay: display, compare.PropPaddingTop: padding}}
+}
+
+func writeRepo(t *testing.T, manifestBody string) string {
+	t.Helper()
+	root := t.TempDir()
+	files := map[string]string{
+		"design/manifest.toml":       manifestBody,
+		"design/prototype/rail.css":  ".rail-item {\n  padding: 4px;\n}\n",
+		"app/rail.tsx":               "<div data-component=\"RailItem\">\n",
+		"design/prototype/rail.html": "",
+	}
+	for name, body := range files {
+		path := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root
+}
+
+func run(t *testing.T, m *fakeMeasurer, args ...string) (code int, out string) {
+	t.Helper()
+	var buf bytes.Buffer
+	app := &cli.Command{Name: "parity", Writer: &buf, Commands: commands.Router(m), ExitErrHandler: func(_ context.Context, _ *cli.Command, err error) {
+		var ec cli.ExitCoder
+		if errors.As(err, &ec) {
+			code = ec.ExitCode()
+		}
+	}}
+	_ = app.Run(context.Background(), append([]string{"parity", "check"}, args...))
+	return code, buf.String()
+}
 
 func TestDirection(t *testing.T) {
 	root := t.TempDir()
@@ -50,7 +104,7 @@ func TestDirection(t *testing.T) {
 	git(root, "commit", "-qm", "a")
 
 	var out bytes.Buffer
-	app := &cli.Command{Name: "parity", Commands: commands.Router(), Writer: &out}
+	app := &cli.Command{Name: "parity", Commands: commands.Router(nil), Writer: &out}
 	if err := app.Run(context.Background(), []string{"parity", "direction", "--root", root}); err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +132,7 @@ func TestTokens(t *testing.T) {
 				t.Fatal(err)
 			}
 			code := 0
-			app := &cli.Command{Name: "parity", Commands: commands.Router(), ExitErrHandler: func(_ context.Context, _ *cli.Command, err error) {
+			app := &cli.Command{Name: "parity", Commands: commands.Router(nil), ExitErrHandler: func(_ context.Context, _ *cli.Command, err error) {
 				if ec, ok := err.(cli.ExitCoder); ok {
 					code = ec.ExitCode()
 				}
@@ -88,36 +142,64 @@ func TestTokens(t *testing.T) {
 				t.Errorf("tokens exit = %d, want %d", code, tt.wantCode)
 			}
 		})
->	}
+	}
 }
 
 func TestCheck(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	t.Cleanup(srv.Close)
+	manifestFor := func(appURL, extra string) string {
+		return "[parity]\napp_url='" + appURL + "'\nwidths=[1440,390]\n[[pair]]\nid='rail'\nroute='/r'\nprototype='rail.html'\nfixture='echo {}'\n" +
+			"[[pair.element]]\nname='item'\nprototype='.rail-item'\napp='[data-component=\"RailItem\"]'\n" + extra
+	}
+	matching := map[bool]compare.Snapshot{
+		true:  {Nodes: map[string]compare.Node{"item": node("flex", "4px")}},
+		false: {Nodes: map[string]compare.Node{"item": node("flex", "4px")}},
+	}
+	differing := map[bool]compare.Snapshot{
+		true:  {Nodes: map[string]compare.Node{"item": node("flex", "8px")}},
+		false: {Nodes: map[string]compare.Node{"item": node("flex", "4px")}},
+	}
+	missing := map[bool]compare.Snapshot{
+		true:  {Nodes: map[string]compare.Node{"item": node("flex", "4px")}},
+		false: {Nodes: map[string]compare.Node{"item": {}}},
+	}
+	unmapped := map[bool]compare.Snapshot{
+		true:  {Nodes: matching[true].Nodes, Unmapped: []string{"Extra"}},
+		false: matching[false],
+	}
+	line := "item [default@1440] padding-top app 8px, prototype 4px (design/prototype/rail.css:1 | app/rail.tsx:1, design/manifest.toml:12)\n"
 	tests := []struct {
-		name, manifest string
-		wantCode       int
+		name     string
+		manifest string
+		snaps    map[bool]compare.Snapshot
+		args     []string
+		wantCode int
+		wantOut  string
+		wantRuns int
 	}{
-		{"ok", "[[pair]]\nid='a'\nfixture='echo {}'\n", 0},
-		{"bad manifest", "[[pair]]\nid='a'\n[[pair]]\nid='a'\n", 2},
-		{"failing fixture", "[[pair]]\nid='a'\nfixture='exit 1'\n", 2},
+		{"pass", manifestFor(srv.URL, ""), matching, nil, 0, "", 4},
+		{"mismatch with locations", manifestFor(srv.URL, ""), differing, []string{"--width", "1440"}, 1, line, 2},
+		{"missing element fails", manifestFor(srv.URL, ""), missing, []string{"--width", "390"}, 1, "missing item [default@390]\n", 2},
+		{"unmapped warns only", manifestFor(srv.URL, ""), unmapped, []string{"--width", "390"}, 0, "unmapped app Extra\n", 2},
+		{"state width and pair filter", manifestFor(srv.URL, "[[pair.state]]\nname='open'\nwidth=390\n"), matching, []string{"--pair", "rail"}, 0, "", 6},
+		{"unknown pair", manifestFor(srv.URL, ""), matching, []string{"--pair", "nope"}, 2, "", 0},
+		{"dead app", manifestFor("http://127.0.0.1:1", ""), matching, nil, 2, "", 0},
+		{"bad manifest", "[[pair]]\nid='a'\n[[pair]]\nid='a'\n", matching, nil, 2, "", 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			root := t.TempDir()
-			if err := os.MkdirAll(filepath.Join(root, "design"), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(filepath.Join(root, "design", "manifest.toml"), []byte(tt.manifest), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			code := 0
-			app := &cli.Command{Name: "parity", Commands: commands.Router(), ExitErrHandler: func(_ context.Context, _ *cli.Command, err error) {
-				if ec, ok := err.(cli.ExitCoder); ok {
-					code = ec.ExitCode()
-				}
-			}}
-			_ = app.Run(context.Background(), []string{"parity", "check", "--root", root})
+			root := writeRepo(t, tt.manifest)
+			m := &fakeMeasurer{snaps: tt.snaps}
+			code, out := run(t, m, append([]string{"--root", root}, tt.args...)...)
 			if code != tt.wantCode {
-				t.Errorf("check exit = %d, want %d", code, tt.wantCode)
+				t.Errorf("exit = %d, want %d", code, tt.wantCode)
+			}
+			if diff := cmp.Diff(tt.wantOut, strings.ReplaceAll(out, root+"/", "")); diff != "" {
+				t.Errorf("output (-want +got):\n%s", diff)
+			}
+			if len(m.calls) != tt.wantRuns {
+				t.Errorf("measure calls = %d, want %d", len(m.calls), tt.wantRuns)
 			}
 		})
 	}

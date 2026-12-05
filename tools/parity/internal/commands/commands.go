@@ -7,22 +7,43 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/check"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/direction"
-	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/fixture"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/manifest"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/tokens"
 )
 
-const exitBadInput = 2
-
-func Router() []*cli.Command {
+func Router(m check.Measurer) []*cli.Command {
 	return []*cli.Command{{
 		Name:  "check",
-		Usage: "validate design/manifest.toml and run every pair's fixture command",
+		Usage: "compare the app with its prototype and print mismatch lines",
 		Flags: []cli.Flag{
 			&cli.StringFlag{Name: "root", Value: ".", Usage: "repo root holding design/manifest.toml"},
+			&cli.StringFlag{Name: "pair", Usage: "check only this pair id"},
+			&cli.IntFlag{Name: "width", Usage: "check only this width, in px"},
 		},
-		Action: check,
+		Action: func(ctx context.Context, cmd *cli.Command) error {
+			root := cmd.String("root")
+			mf, err := manifest.Load(root)
+			if err != nil {
+				return cli.Exit(err.Error(), check.ExitSetup)
+			}
+			code, err := check.Run(ctx, check.Options{
+				Root:     root,
+				Manifest: mf,
+				Pair:     cmd.String("pair"),
+				Width:    int(cmd.Int("width")),
+				Measurer: m,
+				Out:      cmd.Root().Writer,
+			})
+			switch {
+			case err != nil:
+				return cli.Exit(err.Error(), code)
+			case code != check.ExitPass:
+				return cli.Exit("", code)
+			}
+			return nil
+		},
 	}, {
 		Name:  "direction",
 		Usage: "report which side of each pair is behind the prototype ref",
@@ -44,11 +65,11 @@ func directionReport(ctx context.Context, cmd *cli.Command) error {
 	root := cmd.String("root")
 	m, err := manifest.Load(root)
 	if err != nil {
-		return cli.Exit(err.Error(), exitBadInput)
+		return cli.Exit(err.Error(), check.ExitSetup)
 	}
 	reports, err := direction.Pairs(ctx, root, m)
 	if err != nil {
-		return cli.Exit(err.Error(), exitBadInput)
+		return cli.Exit(err.Error(), check.ExitSetup)
 	}
 	for _, r := range reports {
 		fmt.Fprintf(cmd.Root().Writer, "%s\t%s\tapp: %s\tprototype: %s\n", r.Pair, r.Status, strings.Join(r.AppFiles, ", "), strings.Join(r.PrototypeFiles, ", "))
@@ -60,32 +81,14 @@ func writeTokens(ctx context.Context, cmd *cli.Command) error {
 	root := cmd.String("root")
 	m, err := manifest.Load(root)
 	if err != nil {
-		return cli.Exit(err.Error(), exitBadInput)
+		return cli.Exit(err.Error(), check.ExitSetup)
 	}
 	changes, err := tokens.Write(ctx, root, m.Parity)
 	if err != nil {
-		return cli.Exit(err.Error(), exitBadInput)
+		return cli.Exit(err.Error(), check.ExitSetup)
 	}
 	for _, c := range changes {
 		fmt.Fprintf(cmd.Root().Writer, "%s: %q -> %q\n", c.Token, c.Old, c.New)
 	}
-	return nil
-}
-
-func check(ctx context.Context, cmd *cli.Command) error {
-	root := cmd.String("root")
-	m, err := manifest.Load(root)
-	if err != nil {
-		return cli.Exit(err.Error(), exitBadInput)
-	}
-	for _, p := range m.Pairs {
-		if p.Fixture == "" {
-			continue
-		}
-		if _, err := fixture.Run(ctx, root, p.Fixture); err != nil {
-			return cli.Exit(fmt.Sprintf("pair %q: %v", p.ID, err), exitBadInput)
-		}
-	}
-	fmt.Fprintf(cmd.Root().Writer, "ok: %d pairs\n", len(m.Pairs))
 	return nil
 }
