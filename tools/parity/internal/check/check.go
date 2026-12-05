@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"iter"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -18,6 +19,10 @@ import (
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/locate"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/manifest"
 )
+
+type Shooter interface {
+	Screenshot(ctx context.Context, t browser.Target, path string) error
+}
 
 type Measurer interface {
 	Measure(ctx context.Context, t browser.Target) (compare.Snapshot, error)
@@ -35,34 +40,99 @@ type Options struct {
 	Pair     string
 	Width    int
 	Measurer Measurer
+	Shooter  Shooter
+	State    string
 	Out      io.Writer
 }
 
 var componentRE = regexp.MustCompile(`data-component="([^"]+)"`)
 
-func Run(ctx context.Context, o Options) (int, error) {
-	pairs := o.Manifest.Pairs
+func prepare(ctx context.Context, o Options) (pairs []manifest.Pair, appURL string, fixtures []fixture.Fixture, err error) {
+	pairs = o.Manifest.Pairs
 	if o.Pair != "" {
 		pairs = slices.DeleteFunc(slices.Clone(pairs), func(p manifest.Pair) bool { return p.ID != o.Pair })
 		if len(pairs) == 0 {
-			return ExitSetup, fmt.Errorf("no pair %q in manifest", o.Pair)
+			return nil, "", nil, fmt.Errorf("no pair %q in manifest", o.Pair)
 		}
 	}
-	appURL, err := resolveAppURL(o.Root, o.Manifest.Parity.AppURL)
-	if err != nil {
-		return ExitSetup, err
+	if appURL, err = resolveAppURL(o.Root, o.Manifest.Parity.AppURL); err != nil {
+		return nil, "", nil, err
 	}
 	if err := ping(ctx, appURL); err != nil {
-		return ExitSetup, fmt.Errorf("start the app: just web-dev (%w)", err)
+		return nil, "", nil, fmt.Errorf("start the app: just web-dev (%w)", err)
 	}
-	fixtures := make([]fixture.Fixture, len(pairs))
+	fixtures = make([]fixture.Fixture, len(pairs))
 	for i, p := range pairs {
 		if p.Fixture == "" {
 			continue
 		}
 		if fixtures[i], err = fixture.Run(ctx, o.Root, p.Fixture); err != nil {
-			return ExitSetup, fmt.Errorf("pair %q: %w", p.ID, err)
+			return nil, "", nil, fmt.Errorf("pair %q: %w", p.ID, err)
 		}
+	}
+	return pairs, appURL, fixtures, nil
+}
+
+func Shots(ctx context.Context, o Options) (int, error) {
+	pairs, appURL, fixtures, err := prepare(ctx, o)
+	if err != nil {
+		return ExitSetup, err
+	}
+	taken := 0
+	for i, p := range pairs {
+		dir := filepath.Join(o.Root, "design", "shots", p.ID)
+		appPage := strings.TrimRight(appURL, "/") + p.Route
+		protoPage := "file://" + filepath.Join(o.Root, o.Manifest.Parity.Prototype, p.Prototype)
+		for st, w := range cells(p, o.Manifest.Parity.Widths, o.Width) {
+			if o.State != "" && o.State != st.Name {
+				continue
+			}
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				return ExitSetup, fmt.Errorf("pair %q: %w", p.ID, err)
+			}
+			base := filepath.Join(dir, fmt.Sprintf("%s-%d-", st.Name, w))
+			if err := o.Shooter.Screenshot(ctx, browser.Target{
+				URL: withQuery(appPage, st.App.Query), Width: w, Fixture: fixtures[i], Steps: st.App.Steps, App: true,
+			}, base+"app.png"); err != nil {
+				return ExitSetup, fmt.Errorf("pair %q: screenshot app %s@%d: %w", p.ID, st.Name, w, err)
+			}
+			if err := o.Shooter.Screenshot(ctx, browser.Target{
+				URL: withQuery(protoPage, st.Prototype.Query), Width: w, Steps: st.Prototype.Steps,
+			}, base+"prototype.png"); err != nil {
+				return ExitSetup, fmt.Errorf("pair %q: screenshot prototype %s@%d: %w", p.ID, st.Name, w, err)
+			}
+			taken++
+		}
+	}
+	if taken == 0 {
+		return ExitSetup, fmt.Errorf("no shots matched --state %q --width %d", o.State, o.Width)
+	}
+	return ExitPass, nil
+}
+
+func cells(p manifest.Pair, widths []int, only int) iter.Seq2[manifest.State, int] {
+	return func(yield func(manifest.State, int) bool) {
+		for _, st := range append([]manifest.State{{Name: "default"}}, p.States...) {
+			ws := widths
+			if st.Width != 0 {
+				ws = []int{st.Width}
+			}
+			for _, w := range ws {
+				if only != 0 && only != w {
+					continue
+				}
+				if !yield(st, w) {
+					return
+				}
+			}
+		}
+	}
+}
+
+func Run(ctx context.Context, o Options) (int, error) {
+	pairs, appURL, fixtures, err := prepare(ctx, o)
+	if err != nil {
+		return ExitSetup, err
 	}
 
 	r := &report{o: o, seen: map[string]bool{}}
@@ -130,53 +200,43 @@ func (r *report) pair(ctx context.Context, p manifest.Pair, appURL string, fx fi
 	protoPage := "file://" + filepath.Join(r.o.Root, settings.Prototype, p.Prototype)
 	appPage := strings.TrimRight(appURL, "/") + p.Route
 
-	states := append([]manifest.State{{Name: "default"}}, p.States...)
 	runs := 0
 	staleCount := map[manifest.KnownDiff]int{}
-	for _, st := range states {
-		widths := settings.Widths
-		if st.Width != 0 {
-			widths = []int{st.Width}
+	for st, w := range cells(p, settings.Widths, r.o.Width) {
+		app, err := r.o.Measurer.Measure(ctx, browser.Target{
+			URL: withQuery(appPage, st.App.Query), Width: w, Fixture: fx, Steps: st.App.Steps, Selectors: appSel, App: true,
+		})
+		if err != nil {
+			return fmt.Errorf("measure app %s@%d: %w", st.Name, w, err)
 		}
-		for _, w := range widths {
-			if r.o.Width != 0 && r.o.Width != w {
-				continue
+		proto, err := r.o.Measurer.Measure(ctx, browser.Target{
+			URL: withQuery(protoPage, st.Prototype.Query), Width: w, Steps: st.Prototype.Steps, Selectors: protoSel,
+		})
+		if err != nil {
+			return fmt.Errorf("measure prototype %s@%d: %w", st.Name, w, err)
+		}
+		res := compare.Compare(st.Name, w, app, proto, p.Known)
+		runs++
+		for _, m := range res.Mismatches {
+			if err := r.mismatch(p, m); err != nil {
+				return err
 			}
-			app, err := r.o.Measurer.Measure(ctx, browser.Target{
-				URL: withQuery(appPage, st.App.Query), Width: w, Fixture: fx, Steps: st.App.Steps, Selectors: appSel, App: true,
-			})
-			if err != nil {
-				return fmt.Errorf("measure app %s@%d: %w", st.Name, w, err)
-			}
-			proto, err := r.o.Measurer.Measure(ctx, browser.Target{
-				URL: withQuery(protoPage, st.Prototype.Query), Width: w, Steps: st.Prototype.Steps, Selectors: protoSel,
-			})
-			if err != nil {
-				return fmt.Errorf("measure prototype %s@%d: %w", st.Name, w, err)
-			}
-			res := compare.Compare(st.Name, w, app, proto, p.Known)
-			runs++
-			for _, m := range res.Mismatches {
-				if err := r.mismatch(p, m); err != nil {
-					return err
-				}
-			}
-			where := fmt.Sprintf("[%s@%d]", st.Name, w)
-			for _, name := range res.Missing {
-				r.warn(true, "missing %s %s", name, where)
-			}
-			for _, u := range res.Unserved {
-				r.warn(true, "unserved %s %s", u, where)
-			}
-			for _, u := range res.UnmappedApp {
-				r.warn(false, "unmapped app %s", u)
-			}
-			for _, u := range res.UnmappedPrototype {
-				r.warn(false, "unmapped prototype %s", u)
-			}
-			for _, k := range res.Stale {
-				staleCount[k]++
-			}
+		}
+		where := fmt.Sprintf("[%s@%d]", st.Name, w)
+		for _, name := range res.Missing {
+			r.warn(true, "missing %s %s", name, where)
+		}
+		for _, u := range res.Unserved {
+			r.warn(true, "unserved %s %s", u, where)
+		}
+		for _, u := range res.UnmappedApp {
+			r.warn(false, "unmapped app %s", u)
+		}
+		for _, u := range res.UnmappedPrototype {
+			r.warn(false, "unmapped prototype %s", u)
+		}
+		for _, k := range res.Stale {
+			staleCount[k]++
 		}
 	}
 	for _, k := range p.Known {

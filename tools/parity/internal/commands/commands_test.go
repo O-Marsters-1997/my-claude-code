@@ -16,6 +16,7 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/browser"
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/check"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/commands"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/compare"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/manifest"
@@ -56,17 +57,110 @@ func writeRepo(t *testing.T, manifestBody string) string {
 	return root
 }
 
+type fakeShooter struct {
+	paths   []string
+	targets []browser.Target
+}
+
+func (f *fakeShooter) Screenshot(_ context.Context, t browser.Target, path string) error {
+	f.paths = append(f.paths, path)
+	f.targets = append(f.targets, t)
+	return nil
+}
+
 func run(t *testing.T, m *fakeMeasurer, args ...string) (code int, out string) {
 	t.Helper()
+	return runCmd(t, m, nil, "check", args...)
+}
+
+func runCmd(t *testing.T, m *fakeMeasurer, s *fakeShooter, sub string, args ...string) (code int, out string) {
+	t.Helper()
 	var buf bytes.Buffer
-	app := &cli.Command{Name: "parity", Writer: &buf, Commands: commands.Router(m), ExitErrHandler: func(_ context.Context, _ *cli.Command, err error) {
+	var shooter check.Shooter
+	if s != nil {
+		shooter = s
+	}
+	app := &cli.Command{Name: "parity", Writer: &buf, Commands: commands.Router(m, shooter), ExitErrHandler: func(_ context.Context, _ *cli.Command, err error) {
 		var ec cli.ExitCoder
 		if errors.As(err, &ec) {
 			code = ec.ExitCode()
 		}
 	}}
-	_ = app.Run(context.Background(), append([]string{"parity", "check"}, args...))
+	_ = app.Run(context.Background(), append([]string{"parity", sub}, args...))
 	return code, buf.String()
+}
+
+func TestShots(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	t.Cleanup(srv.Close)
+	manifestFor := func(appURL string) string {
+		return "[parity]\napp_url='" + appURL + "'\nwidths=[1440,390]\n" +
+			"[[pair]]\nid='rail'\nroute='/r'\nprototype='rail.html'\nfixture='echo {}'\n[[pair.state]]\nname='open'\nwidth=390\n" +
+			"[[pair]]\nid='other'\nroute='/o'\nprototype='rail.html'\n"
+	}
+	shot := func(pair, name string) string { return "design/shots/" + pair + "/" + name + ".png" }
+	tests := []struct {
+		name     string
+		appURL   string
+		args     []string
+		wantCode int
+		want     []string
+	}{
+		{"all pairs", srv.URL, nil, 0, []string{
+			shot("rail", "default-1440-app"), shot("rail", "default-1440-prototype"),
+			shot("rail", "default-390-app"), shot("rail", "default-390-prototype"),
+			shot("rail", "open-390-app"), shot("rail", "open-390-prototype"),
+			shot("other", "default-1440-app"), shot("other", "default-1440-prototype"),
+			shot("other", "default-390-app"), shot("other", "default-390-prototype"),
+		}},
+		{"pair and state", srv.URL, []string{"--pair", "rail", "--state", "open"}, 0, []string{
+			shot("rail", "open-390-app"), shot("rail", "open-390-prototype"),
+		}},
+		{"default state only", srv.URL, []string{"--pair", "other", "--state", "default"}, 0, []string{
+			shot("other", "default-1440-app"), shot("other", "default-1440-prototype"),
+			shot("other", "default-390-app"), shot("other", "default-390-prototype"),
+		}},
+		{"unknown state", srv.URL, []string{"--state", "nope"}, 2, nil},
+		{"dead app", "http://127.0.0.1:1", nil, 2, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := writeRepo(t, manifestFor(tt.appURL))
+			s := &fakeShooter{}
+			code, _ := runCmd(t, nil, s, "shots", append([]string{"--root", root}, tt.args...)...)
+			if code != tt.wantCode {
+				t.Errorf("exit = %d, want %d", code, tt.wantCode)
+			}
+			var got []string
+			for _, p := range s.paths {
+				got = append(got, strings.TrimPrefix(p, root+"/"))
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("paths (-want +got):\n%s", diff)
+			}
+		})
+	}
+	t.Run("targets", shotsTargets)
+}
+
+func shotsTargets(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	t.Cleanup(srv.Close)
+	root := writeRepo(t, "[parity]\napp_url='"+srv.URL+"'\nwidths=[1440]\n[[pair]]\nid='rail'\nroute='/r'\nprototype='rail.html'\nfixture='echo {}'\n")
+	s := &fakeShooter{}
+	if code, _ := runCmd(t, nil, s, "shots", "--root", root); code != 0 {
+		t.Fatalf("exit = %d", code)
+	}
+	if len(s.targets) != 2 {
+		t.Fatalf("shots = %d, want 2", len(s.targets))
+	}
+	app, proto := s.targets[0], s.targets[1]
+	if !app.App || app.Fixture == nil || app.Width != 1440 || app.URL != srv.URL+"/r" {
+		t.Errorf("app target = %+v", app)
+	}
+	if proto.App || proto.Fixture != nil || !strings.HasPrefix(proto.URL, "file://") {
+		t.Errorf("prototype target = %+v", proto)
+	}
 }
 
 func TestDirection(t *testing.T) {
@@ -105,7 +199,7 @@ func TestDirection(t *testing.T) {
 	git(root, "commit", "-qm", "a")
 
 	var out bytes.Buffer
-	app := &cli.Command{Name: "parity", Commands: commands.Router(nil), Writer: &out}
+	app := &cli.Command{Name: "parity", Commands: commands.Router(nil, nil), Writer: &out}
 	if err := app.Run(context.Background(), []string{"parity", "direction", "--root", root}); err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +227,7 @@ func TestTokens(t *testing.T) {
 				t.Fatal(err)
 			}
 			code := 0
-			app := &cli.Command{Name: "parity", Commands: commands.Router(nil), ExitErrHandler: func(_ context.Context, _ *cli.Command, err error) {
+			app := &cli.Command{Name: "parity", Commands: commands.Router(nil, nil), ExitErrHandler: func(_ context.Context, _ *cli.Command, err error) {
 				if ec, ok := err.(cli.ExitCoder); ok {
 					code = ec.ExitCode()
 				}
