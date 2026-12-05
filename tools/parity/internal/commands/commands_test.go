@@ -18,6 +18,7 @@ import (
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/browser"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/commands"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/compare"
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/manifest"
 )
 
 type fakeMeasurer struct {
@@ -165,7 +166,7 @@ func TestCheck(t *testing.T) {
 		false: {Nodes: map[string]compare.Node{"item": {}}},
 	}
 	unmapped := map[bool]compare.Snapshot{
-		true:  {Nodes: matching[true].Nodes, Unmapped: []string{"Extra"}},
+		true:  {Nodes: matching[true].Nodes, Unmapped: []compare.Candidate{{Selector: "Extra"}}},
 		false: matching[false],
 	}
 	line := "item [default@1440] padding-top app 8px, prototype 4px (design/prototype/rail.css:1 | app/rail.tsx:1, design/manifest.toml:12)\n"
@@ -202,5 +203,35 @@ func TestCheck(t *testing.T) {
 				t.Errorf("measure calls = %d, want %d", len(m.calls), tt.wantRuns)
 			}
 		})
+	}
+}
+
+func TestMap(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	t.Cleanup(srv.Close)
+	base := "[parity]\napp_url='" + srv.URL + "'\n[[pair]]\nid='rail'\nroute='/r'\nprototype='rail.html'\n"
+	root := writeRepo(t, base)
+	m := &fakeMeasurer{snaps: map[bool]compare.Snapshot{
+		true:  {Unmapped: []compare.Candidate{{Selector: `[data-component="RailItem"]`, Text: "Home"}, {Selector: `[data-component="Dup"]`, Text: "x"}}},
+		false: {Unmapped: []compare.Candidate{{Selector: ".rail-item", Text: "Home"}, {Selector: ".a", Text: "x"}, {Selector: ".b", Text: "x"}}},
+	}}
+	var out bytes.Buffer
+	app := &cli.Command{Name: "parity", Writer: &out, Commands: commands.Router(m)}
+	if err := app.Run(context.Background(), []string{"parity", "map", "--root", root, "--pair", "rail"}); err != nil {
+		t.Fatal(err)
+	}
+	if len(m.calls) != 2 || m.calls[0].Width != 1440 {
+		t.Fatalf("measured %d targets, want 2 with first width 1440", len(m.calls))
+	}
+	if err := os.WriteFile(filepath.Join(root, "design", "manifest.toml"), []byte(base+out.String()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	mf, err := manifest.Load(root)
+	if err != nil {
+		t.Fatalf("manifest.Load after pasting output %q: %v", out.String(), err)
+	}
+	want := []manifest.Element{{Name: "RailItem", Prototype: ".rail-item", App: `[data-component="RailItem"]`}}
+	if diff := cmp.Diff(want, mf.Pairs[0].Elements); diff != "" {
+		t.Errorf("elements (-want +got):\n%s", diff)
 	}
 }

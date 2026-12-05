@@ -58,10 +58,14 @@ async (args) => {
     nodes[name] = { found: true, props: out };
   }
 
-  const unmapped = new Set();
+  const unmapped = new Map();
+  const add = (selector, e) => {
+    const text = e.textContent.trim();
+    unmapped.set(`${selector}\0${text}`, { selector, text });
+  };
   if (app) {
     document.querySelectorAll("[data-component]").forEach((e) => {
-      if (!matched.has(e)) unmapped.add(e.getAttribute("data-component"));
+      if (!matched.has(e)) add(`[data-component="${e.getAttribute("data-component")}"]`, e);
     });
   } else {
     const ruled = new Set();
@@ -76,8 +80,8 @@ async (args) => {
     }
     document.querySelectorAll("[class]").forEach((e) => {
       if (matched.has(e)) return;
-      e.classList.forEach((c) => { if (ruled.has(c)) unmapped.add(c); });
+      e.classList.forEach((c) => { if (ruled.has(c)) add(`.${c}`, e); });
     });
   }
-  return JSON.stringify({ nodes, unmapped: [...unmapped].sort() });
+  return JSON.stringify({ nodes, unmapped: [...unmapped.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, c]) => c) });
 }

@@ -3,12 +3,14 @@ package commands
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/urfave/cli/v3"
 
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/check"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/direction"
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/draft"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/manifest"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/tokens"
 )
@@ -58,7 +60,33 @@ func Router(m check.Measurer) []*cli.Command {
 			&cli.StringFlag{Name: "root", Value: ".", Usage: "repo root holding design/manifest.toml"},
 		},
 		Action: writeTokens,
+	}, {
+		Name:  "map",
+		Usage: "print [[pair.element]] TOML drafted from unmapped elements with matching text",
+		Flags: []cli.Flag{
+			&cli.StringFlag{Name: "root", Value: ".", Usage: "repo root holding design/manifest.toml"},
+			&cli.StringFlag{Name: "pair", Usage: "pair id to draft elements for", Required: true},
+		},
+		Action: func(ctx context.Context, cmd *cli.Command) error {
+			return mapPair(ctx, cmd, m)
+		},
 	}}
+}
+
+func mapPair(ctx context.Context, cmd *cli.Command, m check.Measurer) error {
+	root := cmd.String("root")
+	mf, err := manifest.Load(root)
+	if err != nil {
+		return cli.Exit(err.Error(), check.ExitSetup)
+	}
+	app, proto, err := check.MeasureDefault(ctx, check.Options{Root: root, Manifest: mf, Pair: cmd.String("pair"), Measurer: m})
+	if err != nil {
+		return cli.Exit(err.Error(), check.ExitSetup)
+	}
+	for _, e := range draft.Draft(app.Unmapped, proto.Unmapped) {
+		fmt.Fprintf(cmd.Root().Writer, "[[pair.element]]\nname = %s\nprototype = %s\napp = %s\n\n", strconv.Quote(e.Name), strconv.Quote(e.Prototype), strconv.Quote(e.App))
+	}
+	return nil
 }
 
 func directionReport(ctx context.Context, cmd *cli.Command) error {

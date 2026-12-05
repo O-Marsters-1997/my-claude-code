@@ -33,10 +33,15 @@ type Node struct {
 	Props map[Property]string
 }
 
+type Candidate struct {
+	Selector string // [data-component=…] on the app side, .<class> on the prototype side
+	Text     string // trimmed textContent
+}
+
 type Snapshot struct {
 	Nodes    map[string]Node // keyed by Element.Name
-	Unmapped []string        // app: data-component values; prototype: class names
-	Unserved []string        // /api URLs the fixture had no entry for
+	Unmapped []Candidate
+	Unserved []string // /api URLs the fixture had no entry for
 }
 
 type Mismatch struct {
@@ -61,8 +66,8 @@ var boxProps = []Property{PropTop, PropLeft, PropWidth, PropHeight}
 
 func Compare(state string, width int, app, prototype Snapshot, known []manifest.KnownDiff) Result {
 	res := Result{
-		UnmappedApp:       app.Unmapped,
-		UnmappedPrototype: prototype.Unmapped,
+		UnmappedApp:       selectors(app.Unmapped),
+		UnmappedPrototype: selectors(prototype.Unmapped),
 		Unserved:          slices.Concat(app.Unserved, prototype.Unserved),
 	}
 	names := map[string]bool{}
@@ -110,6 +115,14 @@ func Compare(state string, width int, app, prototype Snapshot, known []manifest.
 		}
 	}
 	return res
+}
+
+func selectors(cs []Candidate) []string {
+	var out []string
+	for _, c := range cs {
+		out = append(out, c.Selector)
+	}
+	return out
 }
 
 func equal(prop Property, a, b string) bool {
