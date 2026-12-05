@@ -3,6 +3,8 @@ package locate_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/locate"
@@ -21,34 +23,27 @@ func write(t *testing.T, root string, files map[string]string) {
 	}
 }
 
-func lines(locs []locate.Location, root string) []string {
+func lines(t *testing.T, locs []locate.Location, root string) []string {
+	t.Helper()
 	var out []string
 	for _, l := range locs {
-		rel, _ := filepath.Rel(root, l.File)
-		out = append(out, rel+":"+itoa(l.Line))
+		rel, err := filepath.Rel(root, l.File)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, rel+":"+strconv.Itoa(l.Line))
 	}
 	return out
 }
 
-func itoa(n int) string { return string(rune('0' + n)) }
-
-func equal(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
+func TestMissingRoot(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "nope")
+	if _, err := locate.App(missing, "x"); err == nil {
+		t.Error("App(missing root) = nil error, want error")
 	}
-	m := map[string]int{}
-	for _, s := range a {
-		m[s]++
+	if _, err := locate.Prototype(missing, "x"); err == nil {
+		t.Error("Prototype(missing root) = nil error, want error")
 	}
-	for _, s := range b {
-		m[s]--
-	}
-	for _, v := range m {
-		if v != 0 {
-			return false
-		}
-	}
-	return true
 }
 
 func TestApp(t *testing.T) {
@@ -75,7 +70,7 @@ func TestApp(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if g := lines(got, root); !equal(g, tt.want) {
+			if g := lines(t, got, root); !slices.Equal(g, tt.want) {
 				t.Errorf("App(%q) = %v, want %v", tt.component, g, tt.want)
 			}
 		})
@@ -85,7 +80,7 @@ func TestApp(t *testing.T) {
 func TestPrototype(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, map[string]string{
-		"s.css":   ".card {\n  color: red;\n}\n.card-big {\n}\n.wrap .card:hover,\n.other {\n}\n.card.on {\n}\n",
+		"s.css":   ".card {\n  color: red;\n}\n.card-big {\n}\n.wrap .card:hover,\n.other {\n}\n.card.on {\n}\n.card { color: red }\n",
 		"t/u.css": ".solo {\n}\n",
 		"t/v.txt": ".solo {\n",
 	})
@@ -95,7 +90,7 @@ func TestPrototype(t *testing.T) {
 	}{
 		{"zero", "missing", nil},
 		{"one", "solo", []string{"t/u.css:1"}},
-		{"several", "card", []string{"s.css:1", "s.css:6", "s.css:9"}},
+		{"several", "card", []string{"s.css:1", "s.css:6", "s.css:9", "s.css:11"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -103,7 +98,7 @@ func TestPrototype(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if g := lines(got, dir); !equal(g, tt.want) {
+			if g := lines(t, got, dir); !slices.Equal(g, tt.want) {
 				t.Errorf("Prototype(%q) = %v, want %v", tt.class, g, tt.want)
 			}
 		})

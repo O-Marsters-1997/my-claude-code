@@ -29,14 +29,13 @@ func App(root, component string) ([]Location, error) {
 // Prototype returns every selector line in *.css files under dir that names
 // .<class>; .<class>-y and .<class>_y do not match.
 func Prototype(dir, class string) ([]Location, error) {
-	re, err := regexp.Compile(`\.` + regexp.QuoteMeta(class) + `($|[^\w-])`)
-	if err != nil {
-		return nil, fmt.Errorf("compile class pattern: %w", err)
-	}
+	re := regexp.MustCompile(`\.` + regexp.QuoteMeta(class) + `($|[^\w-])`)
 	return scan(dir, func(path string) bool { return filepath.Ext(path) == ".css" }, func(line string) bool {
 		t := strings.TrimSpace(line)
-		isSelector := strings.HasSuffix(t, "{") || strings.HasSuffix(t, ",")
-		return isSelector && re.MatchString(t)
+		if sel, _, ok := strings.Cut(t, "{"); ok {
+			return re.MatchString(sel)
+		}
+		return strings.HasSuffix(t, ",") && re.MatchString(t)
 	}, func(string) bool { return false })
 }
 
