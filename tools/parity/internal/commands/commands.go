@@ -10,6 +10,7 @@ import (
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/direction"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/fixture"
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/manifest"
+	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/tokens"
 )
 
 const exitBadInput = 2
@@ -29,6 +30,13 @@ func Router() []*cli.Command {
 			&cli.StringFlag{Name: "root", Value: ".", Usage: "repo root holding design/manifest.toml"},
 		},
 		Action: directionReport,
+	}, {
+		Name:  "tokens",
+		Usage: "run tokens_command, write <prototype>/tokens.css and print the token changes",
+		Flags: []cli.Flag{
+			&cli.StringFlag{Name: "root", Value: ".", Usage: "repo root holding design/manifest.toml"},
+		},
+		Action: writeTokens,
 	}}
 }
 
@@ -44,6 +52,22 @@ func directionReport(ctx context.Context, cmd *cli.Command) error {
 	}
 	for _, r := range reports {
 		fmt.Fprintf(cmd.Root().Writer, "%s\t%s\tapp: %s\tprototype: %s\n", r.Pair, r.Status, strings.Join(r.AppFiles, ", "), strings.Join(r.PrototypeFiles, ", "))
+	}
+	return nil
+}
+
+func writeTokens(ctx context.Context, cmd *cli.Command) error {
+	root := cmd.String("root")
+	m, err := manifest.Load(root)
+	if err != nil {
+		return cli.Exit(err.Error(), exitBadInput)
+	}
+	changes, err := tokens.Write(ctx, root, m.Parity)
+	if err != nil {
+		return cli.Exit(err.Error(), exitBadInput)
+	}
+	for _, c := range changes {
+		fmt.Fprintf(cmd.Root().Writer, "%s: %q -> %q\n", c.Token, c.Old, c.New)
 	}
 	return nil
 }
