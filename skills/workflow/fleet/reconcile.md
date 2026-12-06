@@ -93,10 +93,10 @@ into `feat/<slug>`).
 
 ## 5. Suggest a design sync
 
-Runs once, over the diffs of the branches merged this run. When those diffs touch UI files
+Runs once, over the diffs of the merged branches from step 1. When those diffs touch UI files
 (templates, components, styles) and `design/manifest.toml` exists, run `parity direction`. If any
-pair is `prototype-behind`, print one line suggesting `/design-sync to-prototype`. Otherwise run and
-print nothing. Never file an issue for it.
+pair is `prototype-behind`, print one line suggesting `/design-sync to-prototype`. Otherwise do
+nothing: run no `parity` and print nothing. Never file an issue for it.
 
 ## 6. Record metrics
 

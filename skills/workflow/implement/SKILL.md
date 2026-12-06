@@ -105,6 +105,6 @@ Commit your work to the current branch.
 
 When the diff touches UI files (templates, components, styles) and `design/manifest.toml` exists,
 run `parity direction` before finishing. If any pair is `prototype-behind`, print one line
-suggesting `/design-sync to-prototype`. Otherwise run and print nothing. Never file an issue for it.
+suggesting `/design-sync to-prototype`. Otherwise do nothing: run no `parity` and print nothing. Never file an issue for it.
 
 Finish by raising a PR for review. Its base is `Base:` when a fleet dispatch prompt names one; ad hoc runs use the repo's default base.
