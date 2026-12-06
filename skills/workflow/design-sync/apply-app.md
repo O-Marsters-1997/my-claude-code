@@ -6,12 +6,13 @@ direction, `design/prototype-ref`, labels) are in [SKILL.md](SKILL.md).
 ## 1. Find the parent
 
 Take the open to-app issue labelled `prototype:<name>`. If there is none, say so and point at
-`/design-sync to-app`. Read its prototype commit and feature label.
+`/design-sync to-app`. Read its prototype commit and feature label. If the body has no prototype
+commit, stop and ask.
 
 ## 2. Check it is still pending
 
 If the parent's prototype commit is at or behind `design/prototype-ref`
-(`git merge-base --is-ancestor <commit> <ref>`), the app already built it. Close the parent as done
+(`git -C <prototype path> merge-base --is-ancestor <commit> <ref>`), the app already built it. Close the parent as done
 and stop.
 
 ## 3. Gather the evidence

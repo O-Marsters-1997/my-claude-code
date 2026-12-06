@@ -39,7 +39,8 @@ label if missing, checking `gh label list` first.
 ## 4. Supersede the open parent
 
 Find the older open to-app issue with `gh issue list --repo <app_repo> --label prototype:<name>
---state open` and the to-app title. Do this after filing, so each link resolves.
+--state open` and the to-app title, excluding the issue just filed. Do this after filing, so each
+link resolves.
 
 - Close it as superseded, linking the new parent.
 - Close its children that are not started (still `status:backlog` or `status:ready`) as superseded.
