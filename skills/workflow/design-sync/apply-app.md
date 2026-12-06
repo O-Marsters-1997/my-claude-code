@@ -21,9 +21,9 @@ and stop.
 - The design diff and the `DESIGN.md` diff, as recorded in the parent.
 - `design/manifest.toml`, which maps each prototype screen or component to a story or route. Use
   it to find the code a changed prototype file affects.
-- `snapshots/components.html`, if the prototype has one. Each section's id is a story id. Match
-  changed markup against it to name the component a change touches. Changed markup matching no
-  section is a new component.
+- Component names, from the manifest's `[[pair.element]]` entries. A changed class that an element
+  maps names its component. A changed shared class with no mapping, or an `unmapped prototype` line
+  from `parity check`, is a manifest gap or a new component.
 
 A changed prototype file with no manifest entry gets a ticket to add the manifest pair, or a
 question to the user. Ignore changes under `snapshots/`.
