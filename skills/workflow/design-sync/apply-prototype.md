@@ -8,12 +8,12 @@ the Open Design agent. Shared rules (trailer, `app_ref`, the workflow rule) are 
    commit.
 2. If that commit is not newer than `app_ref` (`git -C <app_path> merge-base --is-ancestor
    <issue commit> <app_ref>` succeeds), the work is already applied: close the issue as done
-   and stop.
+   and stop. If the commit is not in the app checkout, stop and ask the user to update it.
 3. Plan the pairs and wait for one OK before editing. Do not stop again after it.
 4. Apply each checklist line to the prototype's CSS or markup, keeping one prototype class per app
    component so a later `parity check` can match them. Tick the box as each line lands. Skip
    Deferred pairs.
-5. Run `parity check --pair <id>` from the app repo for each pair touched, until it passes.
-6. Set `app_ref` in `design-sync.toml` to the issue's app commit, then commit the prototype edits
-   and that file with the trailer `Design-Sync: app@<sha>` (the same commit).
+5. When `parity` and the app checkout at `app_path` are available, run `parity check --pair <id>`
+   from the app repo for each pair touched, until it passes. Otherwise say the check was skipped.
+6. Commit and write `app_ref` as SKILL.md's Conventions say, using the issue's app commit.
 7. Close the issue with a comment linking the commit.
