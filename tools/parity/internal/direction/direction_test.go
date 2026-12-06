@@ -2,6 +2,7 @@ package direction_test
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -115,7 +116,14 @@ func TestPairsUncommittedPrototype(t *testing.T) {
 	}
 }
 
-func TestPairs_syncFile(t *testing.T) {
+func TestPairsSyncFile(t *testing.T) {
+	t.Run("empty app_ref is an error", func(t *testing.T) {
+		r := setup(t)
+		write(t, filepath.Join(r.proto, "design-sync.toml"), "app_repo = \"o/r\"\n")
+		if _, err := direction.Pairs(context.Background(), r.root, testManifest()); err == nil {
+			t.Error("Pairs error = nil, want error")
+		}
+	})
 	t.Run("sync commit is not design", func(t *testing.T) {
 		r := setup(t)
 		write(t, filepath.Join(r.proto, "style.css"), ".card {\n  x: y;\n}\n")
@@ -131,8 +139,8 @@ func TestPairs_syncFile(t *testing.T) {
 	})
 	t.Run("design commit after a sync commit is design", func(t *testing.T) {
 		r := setup(t)
-		for _, msg := range []string{"copy app\n\nDesign-Sync: abc", "redesign"} {
-			write(t, filepath.Join(r.proto, "style.css"), ".card {\n  "+msg[:4]+": x;\n}\n")
+		for i, msg := range []string{"copy app\n\nDesign-Sync: abc", "redesign"} {
+			write(t, filepath.Join(r.proto, "style.css"), fmt.Sprintf(".card {\n  x: %d;\n}\n", i))
 			git(t, r.proto, "add", ".")
 			git(t, r.proto, "commit", "-qm", msg)
 		}

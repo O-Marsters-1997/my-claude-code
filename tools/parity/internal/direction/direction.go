@@ -44,11 +44,14 @@ func Pairs(ctx context.Context, root string, m manifest.Manifest) ([]Report, err
 		return nil, fmt.Errorf("parse ref %s: %q is not a commit SHA", refPath, sha)
 	}
 	protoDir := filepath.Join(root, m.Parity.Prototype)
-	sync, hasSync, err := ReadSyncFile(protoDir)
+	sf, hasSync, err := ReadSyncFile(protoDir)
 	if err != nil {
 		return nil, err
 	}
-	appBase := sync.AppRef
+	if hasSync && sf.AppRef == "" {
+		return nil, fmt.Errorf("parse sync file in %s: app_ref is empty", protoDir)
+	}
+	appBase := sf.AppRef
 	if !hasSync {
 		appBase, err = git(ctx, root, "log", "-1", "--format=%H", "--", m.Parity.Ref)
 		if err != nil {
