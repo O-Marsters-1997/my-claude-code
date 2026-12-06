@@ -263,6 +263,13 @@ func TestCheck(t *testing.T) {
 		true:  {Nodes: matching[true].Nodes, Unmapped: []compare.Candidate{{Selector: "Extra"}}},
 		false: matching[false],
 	}
+	protoUnmapped := map[bool]compare.Snapshot{
+		true:  matching[true],
+		false: {Nodes: matching[false].Nodes, Unmapped: []compare.Candidate{{Selector: ".btn"}}},
+	}
+	withRequired := func(required string) string {
+		return strings.Replace(manifestFor(srv.URL, ""), "widths=[1440,390]\n", "widths=[1440,390]\nrequired="+required+"\n", 1)
+	}
 	line := "item [default@1440] padding-top app 8px, prototype 4px (design/prototype/rail.css:1 | app/rail.tsx:1, design/manifest.toml:12)\n"
 	tests := []struct {
 		name     string
@@ -277,6 +284,10 @@ func TestCheck(t *testing.T) {
 		{"mismatch with locations", manifestFor(srv.URL, ""), differing, []string{"--width", "1440"}, 1, line, 2},
 		{"missing element fails", manifestFor(srv.URL, ""), missing, []string{"--width", "390"}, 1, "missing item [default@390]\n", 2},
 		{"unmapped warns only", manifestFor(srv.URL, ""), unmapped, []string{"--width", "390"}, 0, "unmapped app Extra\n", 2},
+		{"required and unmapped fails", withRequired("['.btn']"), protoUnmapped, []string{"--width", "390"}, 1, "unmapped required prototype .btn pair rail [default@390]\n", 2},
+		{"required and mapped passes", withRequired("['.btn']"), matching, []string{"--width", "390"}, 0, "", 2},
+		{"unmapped outside required warns", withRequired("['.chip']"), protoUnmapped, []string{"--width", "390"}, 0, "unmapped prototype .btn\n", 2},
+		{"absent setting warns only", manifestFor(srv.URL, ""), protoUnmapped, []string{"--width", "390"}, 0, "unmapped prototype .btn\n", 2},
 		{"state width and pair filter", manifestFor(srv.URL, "[[pair.state]]\nname='open'\nwidth=390\n"), matching, []string{"--pair", "rail"}, 0, "", 6},
 		{"unknown pair", manifestFor(srv.URL, ""), matching, []string{"--pair", "nope"}, 2, "", 0},
 		{"dead app", manifestFor("http://127.0.0.1:1", ""), matching, nil, 2, "", 0},

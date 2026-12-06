@@ -83,6 +83,13 @@ That means `design/manifest.toml` is missing an element, so add it there rather 
 
 Draft them with `parity map --pair <id>`, then review the draft before committing it.
 
+## Required classes
+
+An unmapped prototype class only warns, so a route can rebuild a shared component inline and still
+pass. Add a shared class (`.btn`, `.chip`) to `required = [...]` under `[parity]` in
+`design/manifest.toml` once the app has a component for it. From then on `parity check` fails
+whenever a prototype page renders that class without a `[[pair.element]]` mapping.
+
 ## Setup
 
 One-off, per prototype.
