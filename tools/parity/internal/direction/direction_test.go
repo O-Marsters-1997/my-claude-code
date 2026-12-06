@@ -2,6 +2,7 @@ package direction_test
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -113,6 +114,82 @@ func TestPairsUncommittedPrototype(t *testing.T) {
 	if got[0].Status != direction.StatusAppBehind {
 		t.Errorf("status = %s, want app-behind", got[0].Status)
 	}
+}
+
+func TestPairsSyncFile(t *testing.T) {
+	t.Run("empty app_ref is an error", func(t *testing.T) {
+		r := setup(t)
+		write(t, filepath.Join(r.proto, "design-sync.toml"), "app_repo = \"o/r\"\n")
+		if _, err := direction.Pairs(context.Background(), r.root, testManifest()); err == nil {
+			t.Error("Pairs error = nil, want error")
+		}
+	})
+	t.Run("sync commit is not design", func(t *testing.T) {
+		r := setup(t)
+		write(t, filepath.Join(r.proto, "style.css"), ".card {\n  x: y;\n}\n")
+		git(t, r.proto, "add", ".")
+		git(t, r.proto, "commit", "-qm", "copy app\n\nDesign-Sync: abc")
+		got, err := direction.Pairs(context.Background(), r.root, testManifest())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got[0].Status != direction.StatusInSync {
+			t.Errorf("status = %s, want in-sync", got[0].Status)
+		}
+	})
+	t.Run("design commit after a sync commit is design", func(t *testing.T) {
+		r := setup(t)
+		for i, msg := range []string{"copy app\n\nDesign-Sync: abc", "redesign"} {
+			write(t, filepath.Join(r.proto, "style.css"), fmt.Sprintf(".card {\n  x: %d;\n}\n", i))
+			git(t, r.proto, "add", ".")
+			git(t, r.proto, "commit", "-qm", msg)
+		}
+		got, err := direction.Pairs(context.Background(), r.root, testManifest())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got[0].Status != direction.StatusAppBehind {
+			t.Errorf("status = %s, want app-behind", got[0].Status)
+		}
+	})
+	t.Run("app measured from app_ref", func(t *testing.T) {
+		r := setup(t)
+		first := git(t, r.root, "rev-parse", "HEAD")
+		write(t, filepath.Join(r.root, "src", "card.tsx"), "<div data-component=\"card\">\nmore\n")
+		git(t, r.root, "add", ".")
+		git(t, r.root, "commit", "-qm", "app change")
+		write(t, filepath.Join(r.proto, "design-sync.toml"), "app_ref = \""+first+"\"\n")
+		got, err := direction.Pairs(context.Background(), r.root, testManifest())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got[0].Status != direction.StatusPrototypeBehind {
+			t.Errorf("status = %s, want prototype-behind", got[0].Status)
+		}
+	})
+}
+
+func TestReadSyncFile(t *testing.T) {
+	t.Run("missing", func(t *testing.T) {
+		if _, ok, err := direction.ReadSyncFile(t.TempDir()); ok || err != nil {
+			t.Errorf("ReadSyncFile = ok %v, err %v, want false, nil", ok, err)
+		}
+	})
+	t.Run("valid", func(t *testing.T) {
+		dir := t.TempDir()
+		write(t, filepath.Join(dir, "design-sync.toml"), "app_repo = \"o/r\"\napp_ref = \"abc1234\"\n")
+		f, ok, err := direction.ReadSyncFile(dir)
+		if err != nil || !ok || f.AppRepo != "o/r" || f.AppRef != "abc1234" {
+			t.Errorf("ReadSyncFile = %+v, %v, %v", f, ok, err)
+		}
+	})
+	t.Run("malformed", func(t *testing.T) {
+		dir := t.TempDir()
+		write(t, filepath.Join(dir, "design-sync.toml"), "app_repo = = \n")
+		if _, _, err := direction.ReadSyncFile(dir); err == nil {
+			t.Error("ReadSyncFile error = nil, want error")
+		}
+	})
 }
 
 func TestPairsBadRef(t *testing.T) {
