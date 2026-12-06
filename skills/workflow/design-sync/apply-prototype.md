@@ -14,5 +14,6 @@ the Open Design agent. Shared rules are in [SKILL.md](SKILL.md).
    Deferred pairs.
 5. When `parity` and the app checkout at `app_path` are available, run `parity check --pair <id>`
    from the app repo for each pair touched, until it passes. Otherwise say the check was skipped.
-6. Commit and write `app_ref` as SKILL.md's Conventions say, using the issue's app commit.
+6. Write `app_ref` as SKILL.md's Conventions say, using the issue's app commit, then make one
+   commit holding the prototype edits and that `design-sync.toml` change, with the trailer.
 7. Close the issue with a comment linking the commit.

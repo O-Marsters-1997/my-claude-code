@@ -30,6 +30,6 @@ rules are in [SKILL.md](SKILL.md).
    Omit Deferred when it is empty. Keep one `###` block per pair, one checkbox per mismatch line.
 6. Close every earlier open `Sync to prototype:` issue (`gh issue list --repo <designs repo>
    --label <label> --state open`, matching on title) with `gh issue close <n> --repo <designs repo>
-   --comment "Superseded by <new issue URL>"`. When step 4 filed nothing, comment "Nothing left to
-   sync" instead.
+   --comment "Superseded by <new issue URL>"`. When step 4 filed nothing, comment "No pairs
+   left to sync" instead.
 7. Print the new issue URL, or say nothing was filed.
