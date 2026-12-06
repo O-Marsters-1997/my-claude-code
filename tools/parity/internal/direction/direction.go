@@ -43,19 +43,26 @@ func Pairs(ctx context.Context, root string, m manifest.Manifest) ([]Report, err
 	if !shaRe.MatchString(sha) {
 		return nil, fmt.Errorf("parse ref %s: %q is not a commit SHA", refPath, sha)
 	}
-	appBase, err := git(ctx, root, "log", "-1", "--format=%H", "--", m.Parity.Ref)
+	protoDir := filepath.Join(root, m.Parity.Prototype)
+	sync, hasSync, err := ReadSyncFile(protoDir)
 	if err != nil {
 		return nil, err
 	}
-	if appBase = strings.TrimSpace(appBase); appBase == "" {
-		return nil, fmt.Errorf("find ref %s: no commit in the app repo", refPath)
+	appBase := sync.AppRef
+	if !hasSync {
+		appBase, err = git(ctx, root, "log", "-1", "--format=%H", "--", m.Parity.Ref)
+		if err != nil {
+			return nil, err
+		}
+		if appBase = strings.TrimSpace(appBase); appBase == "" {
+			return nil, fmt.Errorf("find ref %s: no commit in the app repo", refPath)
+		}
 	}
-	protoDir := filepath.Join(root, m.Parity.Prototype)
 	appChanged, err := changed(ctx, root, appBase)
 	if err != nil {
 		return nil, err
 	}
-	protoChanged, err := changed(ctx, protoDir, sha)
+	protoFiles, err := protoChanged(ctx, protoDir, sha)
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +89,7 @@ func Pairs(ctx context.Context, root string, m manifest.Manifest) ([]Report, err
 				protoHits = append(protoHits, rel(protoDir, locs)...)
 			}
 		}
-		r := Report{Pair: p.ID, AppFiles: keep(appHits, appChanged), PrototypeFiles: keep(protoHits, protoChanged)}
+		r := Report{Pair: p.ID, AppFiles: keep(appHits, appChanged), PrototypeFiles: keep(protoHits, protoFiles)}
 		switch {
 		case len(r.AppFiles) > 0 && len(r.PrototypeFiles) > 0:
 			r.Status = StatusBoth
@@ -120,11 +127,23 @@ func keep(hits []string, changed map[string]bool) []string {
 }
 
 func changed(ctx context.Context, dir, base string) (map[string]bool, error) {
-	set := map[string]bool{}
-	for _, args := range [][]string{
+	return collect(ctx, dir, [][]string{
 		{"diff", "--name-only", "--relative", base},
 		{"ls-files", "--others", "--exclude-standard"},
-	} {
+	})
+}
+
+func protoChanged(ctx context.Context, dir, base string) (map[string]bool, error) {
+	return collect(ctx, dir, [][]string{
+		{"log", "--name-only", "--relative", "--format=", "--invert-grep", "--grep=^" + SyncTrailer + ":", base + "..HEAD"},
+		{"diff", "--name-only", "--relative", "HEAD"},
+		{"ls-files", "--others", "--exclude-standard"},
+	})
+}
+
+func collect(ctx context.Context, dir string, cmds [][]string) (map[string]bool, error) {
+	set := map[string]bool{}
+	for _, args := range cmds {
 		out, err := git(ctx, dir, args...)
 		if err != nil {
 			return nil, err
