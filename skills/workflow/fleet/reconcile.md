@@ -91,7 +91,14 @@ It is not a draft: every ticket in it already passed review on its own PR. Tell 
 it with rebase-and-merge, so `main` reads as one commit per ticket (each ticket PR was squashed
 into `feat/<slug>`).
 
-## 5. Record metrics
+## 5. Suggest a design sync
+
+Runs once, over the diffs of the branches merged this run. When those diffs touch UI files
+(templates, components, styles) and `design/manifest.toml` exists, run `parity direction`. If any
+pair is `prototype-behind`, print one line suggesting `/design-sync to-prototype`. Otherwise run and
+print nothing. Never file an issue for it.
+
+## 6. Record metrics
 
 Runs only when step 4 raised or found the feature PR; otherwise skip it. Counts come from GitHub, so
 a re-run, or a feature finished before this step existed, gets its row too. `<label>` and `<slug>`
@@ -117,7 +124,7 @@ The first column is the feature label and the key; `date` is today as `YYYY-MM-D
 that label exists, rewrite that line with the new values; otherwise append one. Never leave two rows
 for a label.
 
-## 6. Report
+## 7. Report
 
 Report to the user in this order: tickets closed, tickets promoted, tickets needing a decision
 (`closed-unmerged`, `no-pr`), slices checked with each journey's result, `journey-fail` tickets
