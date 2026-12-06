@@ -1,15 +1,14 @@
 # To prototype
 
 Files the issue that brings the prototype in line with the app. Run from the app repo. Shared
-rules (one open issue per direction, to-app wins, setup) are in [SKILL.md](SKILL.md).
+rules are in [SKILL.md](SKILL.md).
 
 1. Read the prototype's `design-sync.toml` for `label`. The designs repo is the GitHub remote of
    the prototype folder named in `design/manifest.toml`; pass it as `--repo <designs repo>` to
    every `gh` call that targets it.
 2. Run `parity check`.
 3. List open to-app issues in the app repo: `gh issue list --label <label> --state open`, keeping
-   those titled `Sync to app:`. Every pair they name is deferred: leave it out of the checklist
-   and list it under Deferred.
+   those titled `Sync to app:`. List every pair they name under Deferred, not in the checklist.
 4. If no pair is left to list, file nothing; go to step 6.
 5. File one issue in the designs repo with `gh issue create --repo <designs repo> --label <label>`.
    Title it `Sync to prototype: app@<short sha>`. Body:

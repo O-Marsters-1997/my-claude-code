@@ -1,8 +1,7 @@
 # Apply to prototype
 
 Applies the open `Sync to prototype:` issue. Run in the prototype folder, by a session there or by
-the Open Design agent. Shared rules (trailer, `app_ref`, the workflow rule) are in
-[SKILL.md](SKILL.md).
+the Open Design agent. Shared rules are in [SKILL.md](SKILL.md).
 
 1. Read `design-sync.toml`, then take the open issue labelled `label`. Its body gives the app
    commit.
