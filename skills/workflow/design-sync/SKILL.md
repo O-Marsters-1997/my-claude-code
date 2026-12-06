@@ -1,0 +1,122 @@
+---
+name: design-sync
+description: >
+  Keeps a design prototype and the real app matched, in either direction, with `parity`. Use when
+  the user says "design sync", "sync the prototype", "make the prototype match the app", "does the
+  prototype match", "parity check", "which side changed", "design diff to tickets", "the prototype
+  changed", "turn this design change into tickets", "what does the design update need", or after
+  changing the app, the prototype or `DESIGN.md`. Subcommands are `/design-sync to-prototype`,
+  `/design-sync to-app`, `/design-sync apply`, and a bare `/design-sync` that reports status and
+  recommends a direction. Not for designing a new screen (do that in Open Design), a feature with
+  no prototype change (use to-tickets) or a single ad-hoc fix (use file-issue).
+---
+
+# Design sync
+
+`parity` reads `design/manifest.toml` in the app repo, which names the prototype and every pair,
+and compares the two sides pair by pair. It measures both in Chromium through Playwright, so
+Chromium must be installed on the machine.
+
+Sync is issue-driven. A run files one GitHub issue describing the work for one direction, and the
+side that receives it applies it.
+
+## Router
+
+| Command | Where | What it does |
+| --- | --- | --- |
+| `/design-sync` | either | Status, then a recommended direction |
+| `/design-sync to-prototype` | app repo | Files or supersedes the issue that brings the prototype in line with the app |
+| `/design-sync to-app` | either | Files or supersedes the issue that brings the app in line with the prototype |
+| `/design-sync apply` | receiving side | Applies the open issue for the folder it runs in |
+
+The direction files hold the steps. Read the one you need and follow it.
+
+- `to-prototype`: `to-prototype.md`
+- `to-app`: `to-app.md`
+- `apply` in the prototype folder: `apply-prototype.md`
+- `apply` in the app repo: `apply-app.md`
+
+`apply` works out which issue to take from the folder it runs in. A folder holding
+`design-sync.toml` is the prototype; an app repo holding `design/manifest.toml` is the app.
+
+## Status
+
+A bare `/design-sync` changes nothing.
+
+1. Run `parity direction` from the app repo. It reports, per pair, a status: `app-behind` (only
+   prototype files changed), `prototype-behind` (only app files changed), `both` or `in-sync`.
+2. List the open sync issues each way, filtered by the `prototype:<name>` label (see Setup):
+   `gh issue list --label prototype:<name> --state open`. The direction files fix how an issue's
+   title names its direction.
+3. Recommend one direction from the two results. `prototype-behind` pairs point to
+   `to-prototype`. `app-behind` pairs point to `to-app`. For `both`, show
+   both file lists and recommend `to-app`, because to-app wins (see Conventions).
+
+## Conventions
+
+- **One open issue per direction.** A new run closes the old open issue as superseded and links
+  the new one.
+- **`design/prototype-ref`** (app repo) moves only when to-app work is built.
+- **`app_ref`** in the prototype's `design-sync.toml` moves only when to-prototype work is applied.
+- **Sync commits** carry a `Design-Sync: app@<sha>` trailer and contain nothing else.
+- **To-app wins.** A to-prototype run defers any pair named in an open to-app issue, because
+  applying it would overwrite the prototype changes the app has yet to build.
+
+## Workflow rule
+
+- Tweaks to existing screens (spacing, type, colour, component states) are made in the app.
+- New screens and layout rethinks start in Open Design.
+
+Following it stops the prototype and the app drifting in both directions at once.
+
+## Prototype bugs and known differences
+
+Fix prototype bugs in the prototype. List a known difference only for something the prototype
+can't show, such as data the backend lacks.
+
+## Screenshots
+
+None by default. Run `parity shots` only when the check passes but something still looks wrong.
+That means `design/manifest.toml` is missing an element, so add it there rather than fixing the pixels.
+
+## New pairs
+
+Draft them with `parity map --pair <id>`, then review the draft before committing it.
+
+## Setup
+
+One-off, per prototype.
+
+### `design-sync.toml`
+
+Lives at the root of the prototype folder.
+
+```toml
+app_repo = "owner/app"
+app_path = "../app"
+app_ref  = "3f2a9c1"
+label    = "prototype:checkout"
+```
+
+- `app_repo`: the app's GitHub repo, where `to-app` issues are filed.
+- `app_path`: the app checkout, relative to the prototype folder.
+- `app_ref`: the app commit the prototype last matched.
+- `label`: the issue label that scopes this prototype's sync issues.
+
+### Label
+
+Create `prototype:<name>` in the designs repo and in the app repo before the first run (to-app
+issues are filed in the app repo), and use the same value for `label`. Check `gh label list`
+first.
+
+### Designs repo `AGENTS.md`
+
+Add this rule so the Open Design agent syncs the same way:
+
+```markdown
+## Syncing with the app
+
+Read `design-sync.toml` before any sync work. Use the `design-sync` skill for sync work. If you
+cannot load skills, read `<skills-repo>/skills/workflow/design-sync/SKILL.md` (replace
+`<skills-repo>` with the absolute path of your skills checkout) and follow it.
+```
