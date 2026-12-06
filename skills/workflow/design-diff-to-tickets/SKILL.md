@@ -7,7 +7,7 @@ description: >
   from `DESIGN.md` front matter, the prototype's changes since the app last built a design,
   `design/manifest` and the `just design-shots` report, then cuts one ticket per affected screen
   or component. Not for a feature with no prototype change (use to-tickets), a single ad-hoc fix
-  (use file-issue), or making the prototype match the app (use design-parity).
+  (use file-issue), or making the prototype match the app (use design-sync).
 ---
 
 # Design diff to tickets
