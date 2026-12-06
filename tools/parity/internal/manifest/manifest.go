@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 
 	"github.com/BurntSushi/toml"
 )
@@ -14,11 +15,12 @@ type Manifest struct {
 }
 
 type Settings struct {
-	Prototype     string `toml:"prototype"`      // default "design/prototype"
-	Ref           string `toml:"ref"`            // default "design/prototype-ref"
-	AppURL        string `toml:"app_url"`        // "http://…" or "file:<path holding the URL>"
-	Widths        []int  `toml:"widths"`         // default [1440, 390]
-	TokensCommand string `toml:"tokens_command"` // prints :root custom properties
+	Prototype     string   `toml:"prototype"`      // default "design/prototype"
+	Ref           string   `toml:"ref"`            // default "design/prototype-ref"
+	AppURL        string   `toml:"app_url"`        // "http://…" or "file:<path holding the URL>"
+	Widths        []int    `toml:"widths"`         // default [1440, 390]
+	TokensCommand string   `toml:"tokens_command"` // prints :root custom properties
+	Required      []string `toml:"required"`       // prototype class selectors (".btn") that fail check when unmapped
 }
 
 type Pair struct {
@@ -99,7 +101,14 @@ func Load(root string) (Manifest, error) {
 	return m, nil
 }
 
+var classSelectorRE = regexp.MustCompile(`^\.-?[A-Za-z_][\w-]*$`)
+
 func (m Manifest) validate() error {
+	for _, c := range m.Parity.Required {
+		if !classSelectorRE.MatchString(c) {
+			return fmt.Errorf("parity.required: %q is not a class selector like \".btn\"", c)
+		}
+	}
 	ids := map[string]bool{}
 	for _, p := range m.Pairs {
 		if ids[p.ID] {

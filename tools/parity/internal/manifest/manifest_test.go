@@ -48,6 +48,9 @@ func TestLoad_errors(t *testing.T) {
 		{"duplicate pair", "[[pair]]\nid='a'\n[[pair]]\nid='a'\n", `pair "a"`},
 		{"duplicate element", "[[pair]]\nid='a'\n[[pair.element]]\nname='x'\n[[pair.element]]\nname='x'\n", `pair "a"`},
 		{"unknown step", "[[pair]]\nid='a'\n[[pair.state]]\nname='s'\n[[pair.state.app.steps]]\nkind='tap'\n", `pair "a"`},
+		{"bad required", "[parity]\nrequired=['btn']\n", `parity.required: "btn"`},
+		{"compound required", "[parity]\nrequired=['.a.b']\n", `parity.required: ".a.b"`},
+		{"empty required", "[parity]\nrequired=['']\n", `parity.required: ""`},
 		{"unknown known element", "[[pair]]\nid='a'\n[[pair.known]]\nelement='ghost'\n", `pair "a"`},
 	}
 	for _, tt := range tests {
@@ -63,4 +66,14 @@ func TestLoad_errors(t *testing.T) {
 			t.Error("Load of missing file succeeded")
 		}
 	})
+}
+
+func TestLoad_required(t *testing.T) {
+	m, err := manifest.Load(write(t, "[parity]\nrequired=['.btn','.kpi-card']\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff([]string{".btn", ".kpi-card"}, m.Parity.Required); diff != "" {
+		t.Errorf("Required (-want +got):\n%s", diff)
+	}
 }

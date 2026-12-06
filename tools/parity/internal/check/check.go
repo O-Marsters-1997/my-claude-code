@@ -233,6 +233,10 @@ func (r *report) pair(ctx context.Context, p manifest.Pair, appURL string, fx fi
 			r.warn(false, "unmapped app %s", u)
 		}
 		for _, u := range res.UnmappedPrototype {
+			if slices.Contains(settings.Required, u) {
+				r.warn(true, "unmapped required prototype %s pair %s %s", u, p.ID, where)
+				continue
+			}
 			r.warn(false, "unmapped prototype %s", u)
 		}
 		for _, k := range res.Stale {
