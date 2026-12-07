@@ -2,8 +2,8 @@
 
 ## Mechanism brief
 
-The boundary between the source repo and everything after. No source technology: if a line names a
-framework, library, file or function, rewrite it as the role that thing plays.
+Everything after stage 2 works from this, never the source repo. If a line names a framework,
+library, file or function, rewrite it as the role that thing plays.
 
 ```markdown
 # Mechanism brief: <feature> (from <repo>)
@@ -24,7 +24,7 @@ framework, library, file or function, rewrite it as the role that thing plays.
 1. **<Flow name>**: <trigger> → <steps> → <end state>
 
 ## Invariants
-- <A rule that always holds, e.g. "code changes never happen in the main checkout">
+- <A rule that always holds, e.g. "a request is checked against permissions before it is queued">
 
 ## Left out
 <Parts of the source feature not studied, and why.>
@@ -54,7 +54,7 @@ _Updated <date>, through ADR <latest number>._
 
 ## Alignment note
 
-One page. Component level only: no tables, endpoints or signatures.
+One page, at component level. It names no tables, endpoints or signatures.
 
 ```markdown
 # Borrowing <feature> from <repo>

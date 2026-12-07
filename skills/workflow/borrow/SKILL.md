@@ -2,11 +2,11 @@
 name: borrow
 description: >
   Studies one feature of someone else's open source repo, works out how it is built, and fits the
-  idea into this repo's architecture as work the usual pipeline can take. Borrows the idea, never
-  clones the code. Use when the user says "borrow X from <repo>", "how does <repo> do X and could we
-  have it", "study this feature in <github url>", "steal the idea of X from Y", or points at an
-  outside repo's feature and asks how it would fit here. Ends in a /file-issue ticket or a /to-prd
-  run. Not for adding a dependency, vendoring code, or reviewing this repo's own code.
+  idea into this repo's architecture as work the usual pipeline can take. No code is copied. Use
+  when the user says "borrow X from <repo>", "how does <repo> do X and could we have it", "study
+  this feature in <github url>", "steal the idea of X from Y", or points at an outside repo's
+  feature and asks how it would fit here. Ends in a /file-issue ticket or a /to-prd run. Not for
+  adding a dependency, vendoring code, or reviewing this repo's own code.
 ---
 
 # Borrow
@@ -22,16 +22,18 @@ Source repo ─► 1 Locate ─► 2 Understand ─► mechanism brief
                                 large ─► /to-prd ─► usual pipeline
 ```
 
-Tokens are the budget. The source repo is read in stages 1 and 2 only. After that the **mechanism
-brief** stands in for it, so the brief has to carry everything stage 3 needs, invariants above all.
+Spend as few tokens as possible. Read the source repo in stages 1 and 2 and nowhere else. From
+stage 3 on, the mechanism brief stands in for the source, so it has to hold everything stage 3
+needs, the invariants most of all.
 
-Ask at the start, in one message, for anything missing: the repo URL, the feature, and the user's
-spec (what to keep, change or drop). A spec of "not sure yet" is fine; stage 3 asks again. If the
-user already has a mechanism brief, start at stage 3.
+Start by asking, in one message, for whatever is missing: the repo URL, the feature, and the
+user's spec (what to keep, change or drop). "Not sure yet" is an acceptable spec, and stage 3 asks
+again. If the user already has a mechanism brief, go straight to stage 3.
 
 ## 1. Locate
 
-Clone into the session scratchpad, never inside the target repo. File list only, no contents:
+Clone into the session scratchpad, outside the target repo. Fetch the file list and no file
+contents:
 
 ```bash
 git clone --depth 1 --filter=blob:none --no-checkout <url> <scratch>/<repo>
@@ -40,13 +42,14 @@ git ls-tree -r --name-only HEAD | grep -i <feature> | xargs -n1 dirname | sort |
 git ls-tree -r --name-only HEAD | grep -iE '^docs/.*<feature>'
 ```
 
-Try synonyms if the feature's name in the source differs from the user's. Pick the **core**
-folder(s): where the logic lives, not tests, fixtures, UI chrome or generated files. Read the
-feature's user docs now (`git show HEAD:<path>`); they say *what* the feature does.
+The source may call the feature something other than the user does, so try synonyms. Pick the core
+folders, the ones that hold the logic. Leave out tests, fixtures, UI and generated files. Read the
+feature's user docs now with `git show HEAD:<path>`, to learn what the feature does before reading
+how.
 
 ## 2. Understand
 
-Check out only the core slice:
+Check out only the core folders:
 
 ```bash
 git sparse-checkout set --no-cone '/<core>/' '!*test*' '!**/fixtures/'
@@ -54,12 +57,11 @@ git checkout
 find . -type f -not -path './.git/*' | wc -l
 ```
 
-**Size guard.** Never index a whole outside repo with codegraph: not `init`, not `index`, not the
-MCP server pointed at it. Indexing all of one 42k-file repo used up the laptop's memory and forced
-a hard restart. Count the checked-out files first. Under about 1k, go on. Over that, narrow the
-sparse set; if it can't get under 1k without losing the core, stop and ask the user. Memory does
-not scale with the slice alone (codegraph still walks git's full path list), so the cap is not a
-formality.
+Never index a whole outside repo with codegraph, whether by `init`, by `index`, or by pointing the
+MCP server at it. On a large repo that can use up the machine's memory and force a hard restart.
+Count the checked-out files first. Under about 1k, carry on. Over that, narrow the sparse set, and
+if the core can't fit under 1k, stop and ask the user. A small slice still costs more memory than
+its size suggests, because codegraph walks git's full path list and skips the missing files.
 
 ```bash
 codegraph init -y .
@@ -69,54 +71,48 @@ codegraph callers <symbol>
 codegraph explore "<SymbolA SymbolB SymbolC>"
 ```
 
-Query exported names from the spine files. Natural-language `explore` questions come back
-scattered on a slice; symbol names don't. Docs say what; code says how. Stop reading when every
-section of the brief can be filled.
+Query the exported names from the spine files. On a slice, natural-language `explore` questions
+return scattered results, and symbol names return focused ones. Stop reading once every section of
+the brief can be filled.
 
-Write the **mechanism brief** to `<scratch>/<repo>-<feature>-brief.md` using
-[references/templates.md](references/templates.md). No source technology in it: no framework,
-library, file or function names. A reader should be able to build the mechanism in any stack from
-the brief alone. Then delete the clone (`rm -rf <scratch>/<repo>`); it is not needed again.
+Write the mechanism brief to `<scratch>/<repo>-<feature>-brief.md` from the template in
+[references/templates.md](references/templates.md). Keep source technology out of it: no
+framework, library, file or function names. Someone working in any stack should be able to build
+the mechanism from the brief alone. Then delete the clone with `rm -rf <scratch>/<repo>`.
 
 ## 3. Align
 
-Inputs: the brief, the user's spec, and the target repo's **architecture card**.
+The inputs are the brief, the user's spec, and the target repo's architecture card.
 
-**The card.** One page, reused across every borrow: the `CONTEXT.md` glossary terms, one line per
-ADR (`docs/adr/*`), and the design principles (from `CLAUDE.md`, `AGENTS.md` or the README). Look
-for it at `docs/architecture-card.md`. If missing, build it, show it, and ask where it should live
-before saving; that path is the default. If present, reuse it and only add ADRs newer than it.
-Template in [references/templates.md](references/templates.md).
+The card is one page, reused for every borrow. It holds the `CONTEXT.md` glossary, one line per ADR
+in `docs/adr/`, and the design principles from `CLAUDE.md`, `AGENTS.md` or the README. Look for it
+at `docs/architecture-card.md`. If it exists, reuse it and add only ADRs newer than it. If it
+doesn't, build it from the template, show it to the user, and ask where to save it, offering that
+path as the default.
 
 Then:
 
-1. **Concept map.** For each concept in the brief: exists here (name the target's term), new, or
-   dropped (with the spec's reason).
-2. **Owners.** For each new piece, which part of the target owns it.
-3. **Flows against ADRs.** Walk every flow and invariant from the brief past the card. Each
-   conflict becomes a choice with options and a recommendation.
-4. **Confirm seams.** A few `codegraph explore "<target symbols>"` lookups on the target (its own
-   index is fine) to check the seams look the way the card says. Fix the card if they don't.
-5. If open questions or conflicts are still undecided, run `/grilling` on just those. Skip it when
-   nothing is open.
+1. Map each concept in the brief: it already exists here (give the target's term), it is new, or it
+   is dropped (give the reason from the spec).
+2. Name the part of the target that owns each new piece.
+3. Walk every flow and invariant in the brief past the card. Turn each conflict with an ADR into a
+   choice, with options and a recommendation.
+4. Run a few `codegraph explore "<target symbols>"` lookups on the target, using its own index, to
+   check its seams match the card. Correct the card if they don't.
+5. If any questions or conflicts are still undecided, run `/grilling` on those alone. If nothing is
+   open, skip it.
 
-Write the **alignment note** (template in references) to `docs/borrow/<feature>.md` in the target
-repo. Stop at component level: once it names tables, endpoints or signatures it has slid into
-stage 4's job. Show it and get the user's approval before handing off.
+Write the alignment note to `docs/borrow/<feature>.md` in the target repo, from the template. Keep
+it at component level. A note that names tables, endpoints or signatures has started doing stage
+4's work. Show it to the user and wait for approval before handing off.
 
 ## 4. Hand off
 
-- **Fits one ticket** (one component touched, no open journey questions): `/file-issue`, with the
-  note linked in Context, then `/implement`.
-- **Larger**: `/to-prd`, passing the alignment note as its prior. It reads approach-style docs and
-  skips questions they settle.
+If the work fits in one ticket (it touches one component and leaves no journey questions open), run
+`/file-issue` with the note linked under Context, then `/implement`. If it is bigger, run `/to-prd`
+and pass the alignment note as its prior, so it skips the questions the note already settles.
 
-Say which and why in one line; the user starts it.
-
-## Worked example
-
-[references/orca-bots.md](references/orca-bots.md): stages 1 and 2 on `stablyai/orca`'s bots
-feature, with the numbers and the brief it produced.
+Tell the user which route and why in one line, and let them start it.
 
 When finished, ask: 'Would you like to log feedback? (yes/no)'. If yes, invoke
 skill-feedback-collector passing this skill's name and path.

@@ -4,7 +4,7 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "I like how stablyai/orca does bots. Borrow the idea for this repo: keep the identity-as-files part, drop the chat relay.",
+      "prompt": "I like how https://github.com/excalidraw/excalidraw does collaborative rooms. Borrow the idea for this repo: keep the shareable room link, drop end-to-end encryption.",
       "expected_output": "Blobless no-checkout clone in scratch, folder counts, sparse checkout of the core, size check before codegraph init, a technology-free mechanism brief, then an alignment note under docs/borrow/.",
       "expectations": [
         {"text": "The clone uses --filter=blob:none and --no-checkout, outside the target repo"},
@@ -12,7 +12,7 @@
         {"text": "The mechanism brief names no source framework, library, file or function"},
         {"text": "The brief has an Invariants section"},
         {"text": "The source repo is not read after the brief is written"},
-        {"text": "The alignment note has a concept map marking each concept exists, new or dropped, and drops the chat relay"}
+        {"text": "The alignment note has a concept map marking each concept exists, new or dropped, and drops encryption"}
       ]
     },
     {
@@ -26,7 +26,7 @@
     },
     {
       "id": 3,
-      "prompt": "Here's the mechanism brief for orca's bots (attached). Align it with this repo; there's no architecture card yet.",
+      "prompt": "Here's a mechanism brief I wrote for a job-retry feature from another project (attached). Align it with this repo; there's no architecture card yet.",
       "expected_output": "Skips stages 1-2, builds an architecture card from CONTEXT.md, ADRs and principles, asks where to save it, then writes the alignment note at component level.",
       "expectations": [
         {"text": "The agent does not clone or open the source repo"},
