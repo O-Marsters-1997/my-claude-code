@@ -18,12 +18,13 @@ type Manifest struct {
 }
 
 type Settings struct {
-	Prototype     string   `toml:"prototype"`      // default "design/prototype"
-	Ref           string   `toml:"ref"`            // default "design/prototype-ref"
-	AppURL        string   `toml:"app_url"`        // "http://…" or "file:<path holding the URL>"
-	Widths        []int    `toml:"widths"`         // default [1440, 390]
-	TokensCommand string   `toml:"tokens_command"` // prints :root custom properties
-	Required      []string `toml:"required"`       // prototype class selectors (".btn") that fail check when unmapped
+	Prototype     string    `toml:"prototype"`      // default "design/prototype"
+	Ref           string    `toml:"ref"`            // default "design/prototype-ref"
+	AppURL        string    `toml:"app_url"`        // "http://…" or "file:<path holding the URL>"
+	Widths        []int     `toml:"widths"`         // default [1440, 390]
+	TokensCommand string    `toml:"tokens_command"` // prints :root custom properties
+	Required      []string  `toml:"required"`       // prototype class selectors (".btn") that fail check when unmapped
+	Elements      []Element `toml:"element"`        // applied to every pair whose prototype page matches
 }
 
 type Pair struct {
@@ -44,6 +45,8 @@ type Element struct {
 	Variants map[string]string `toml:"variants"`
 	Flags    map[string]string `toml:"flags"`
 	Class    string            `toml:"-"`
+	Parent   string            `toml:"-"`
+	Global   bool              `toml:"-"`
 }
 
 type State struct {
@@ -102,7 +105,7 @@ func Load(root string) (Manifest, error) {
 	if len(m.Parity.Widths) == 0 {
 		m.Parity.Widths = []int{1440, 390}
 	}
-	if err := m.expandVariants(); err != nil {
+	if err := m.expandElements(); err != nil {
 		return Manifest{}, err
 	}
 	if err := m.validate(); err != nil {
@@ -113,40 +116,72 @@ func Load(root string) (Manifest, error) {
 
 var variantKeyRE = regexp.MustCompile(`^[A-Za-z][\w-]*$`)
 
-func (m *Manifest) expandVariants() error {
+func (m *Manifest) expandElements() error {
+	globals, err := expandVariants(m.Parity.Elements)
+	if err != nil {
+		return fmt.Errorf("parity: %w", err)
+	}
+	seen := map[string]bool{}
+	for i := range globals {
+		if seen[globals[i].Name] {
+			return fmt.Errorf("parity: duplicate element %q", globals[i].Name)
+		}
+		seen[globals[i].Name] = true
+		globals[i].Global = true
+	}
 	for i := range m.Pairs {
 		p := &m.Pairs[i]
-		for _, e := range slices.Clone(p.Elements) {
-			if len(e.Variants)+len(e.Flags) > 0 && (e.Prototype == "" || e.App == "") {
-				return fmt.Errorf("pair %q: element %q has variants but no prototype and app", p.ID, e.Name)
-			}
-			groups := []struct {
-				set  map[string]string
-				attr func(key string) string
-			}{
-				{e.Variants, func(k string) string { return fmt.Sprintf("[data-variant=%q]", k) }},
-				{e.Flags, func(k string) string { return fmt.Sprintf(`[data-%s="true"]`, k) }},
-			}
-			for _, g := range groups {
-				for _, key := range slices.Sorted(maps.Keys(g.set)) {
-					class := g.set[key]
-					if !variantKeyRE.MatchString(key) {
-						return fmt.Errorf("pair %q: element %q: variant %q is not a plain name", p.ID, e.Name, key)
-					}
-					if !classSelectorRE.MatchString(class) {
-						return fmt.Errorf("pair %q: element %q: variant %q: %q is not a class selector like \".btn-primary\"", p.ID, e.Name, key, class)
-					}
-					p.Elements = append(p.Elements, Element{
-						Name:      fmt.Sprintf("%s[%s]", e.Name, key),
-						Prototype: e.Prototype + class,
-						App:       e.App + g.attr(key),
-						Class:     strings.TrimPrefix(class, "."),
-					})
-				}
+		own, err := expandVariants(p.Elements)
+		if err != nil {
+			return fmt.Errorf("pair %q: %w", p.ID, err)
+		}
+		names := map[string]bool{}
+		for _, e := range own {
+			names[e.Name] = true
+		}
+		p.Elements = own
+		for _, g := range globals {
+			if !names[g.Name] && !names[g.Parent] {
+				p.Elements = append(p.Elements, g)
 			}
 		}
 	}
 	return nil
+}
+
+func expandVariants(elements []Element) ([]Element, error) {
+	out := slices.Clone(elements)
+	for _, e := range elements {
+		if len(e.Variants)+len(e.Flags) > 0 && (e.Prototype == "" || e.App == "") {
+			return nil, fmt.Errorf("element %q has variants but no prototype and app", e.Name)
+		}
+		groups := []struct {
+			set  map[string]string
+			attr func(key string) string
+		}{
+			{e.Variants, func(k string) string { return fmt.Sprintf("[data-variant=%q]", k) }},
+			{e.Flags, func(k string) string { return fmt.Sprintf(`[data-%s="true"]`, k) }},
+		}
+		for _, g := range groups {
+			for _, key := range slices.Sorted(maps.Keys(g.set)) {
+				class := g.set[key]
+				if !variantKeyRE.MatchString(key) {
+					return nil, fmt.Errorf("element %q: variant %q is not a plain name", e.Name, key)
+				}
+				if !classSelectorRE.MatchString(class) {
+					return nil, fmt.Errorf("element %q: variant %q: %q is not a class selector like \".btn-primary\"", e.Name, key, class)
+				}
+				out = append(out, Element{
+					Name:      fmt.Sprintf("%s[%s]", e.Name, key),
+					Prototype: e.Prototype + class,
+					App:       e.App + g.attr(key),
+					Class:     strings.TrimPrefix(class, "."),
+					Parent:    e.Name,
+				})
+			}
+		}
+	}
+	return out, nil
 }
 
 var classSelectorRE = regexp.MustCompile(`^\.-?[A-Za-z_][\w-]*$`)
