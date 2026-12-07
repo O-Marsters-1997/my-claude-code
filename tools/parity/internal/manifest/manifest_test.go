@@ -77,3 +77,51 @@ func TestLoad_required(t *testing.T) {
 		t.Errorf("Required (-want +got):\n%s", diff)
 	}
 }
+
+func TestLoad_variants(t *testing.T) {
+	m, err := manifest.Load(write(t, `
+[[pair]]
+id = "home"
+[[pair.element]]
+name = "btn"
+prototype = ".btn"
+app = '[data-component="button"]'
+variants = { primary = ".btn-primary" }
+flags = { small = ".btn-sm" }
+[[pair.known]]
+element = "btn[primary]"
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []manifest.Element
+	for _, e := range m.Pairs[0].Elements {
+		e.Variants, e.Flags = nil, nil
+		got = append(got, e)
+	}
+	want := []manifest.Element{
+		{Name: "btn", Prototype: ".btn", App: `[data-component="button"]`},
+		{Name: "btn[primary]", Prototype: ".btn.btn-primary", App: `[data-component="button"][data-variant="primary"]`, Class: "btn-primary"},
+		{Name: "btn[small]", Prototype: ".btn.btn-sm", App: `[data-component="button"][data-small="true"]`, Class: "btn-sm"},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("Load elements (-want +got):\n%s", diff)
+	}
+}
+
+func TestLoad_variantErrors(t *testing.T) {
+	const head = "[[pair]]\nid='a'\n[[pair.element]]\nname='btn'\n"
+	const sel = "prototype='.btn'\napp='[data-component=\"b\"]'\n"
+	tests := []struct{ name, body string }{
+		{"no selectors", head + "variants = { x = '.y' }\n"},
+		{"bad class", head + sel + "variants = { x = 'y' }\n"},
+		{"bad key", head + sel + "variants = { 'x\"]' = '.y' }\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := manifest.Load(write(t, tt.body)); err == nil {
+				t.Error("Load() error = nil, want error")
+			}
+		})
+	}
+}

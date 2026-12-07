@@ -1,6 +1,7 @@
 package check
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io"
@@ -258,7 +259,8 @@ func (r *report) mismatch(p manifest.Pair, m compare.Mismatch) error {
 			el = e
 		}
 	}
-	protoLocs, err := locate.Prototype(filepath.Join(r.o.Root, r.o.Manifest.Parity.Prototype), strings.TrimPrefix(el.Prototype, "."))
+	class := cmp.Or(el.Class, strings.TrimPrefix(el.Prototype, "."))
+	protoLocs, err := locate.Prototype(filepath.Join(r.o.Root, r.o.Manifest.Parity.Prototype), class)
 	if err != nil {
 		return err
 	}

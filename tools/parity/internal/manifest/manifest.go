@@ -2,9 +2,12 @@ package manifest
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
+	"strings"
 
 	"github.com/BurntSushi/toml"
 )
@@ -37,6 +40,10 @@ type Element struct {
 	Name      string `toml:"name"`
 	Prototype string `toml:"prototype"`
 	App       string `toml:"app"`
+
+	Variants map[string]string `toml:"variants"`
+	Flags    map[string]string `toml:"flags"`
+	Class    string            `toml:"-"`
 }
 
 type State struct {
@@ -95,10 +102,51 @@ func Load(root string) (Manifest, error) {
 	if len(m.Parity.Widths) == 0 {
 		m.Parity.Widths = []int{1440, 390}
 	}
+	if err := m.expandVariants(); err != nil {
+		return Manifest{}, err
+	}
 	if err := m.validate(); err != nil {
 		return Manifest{}, err
 	}
 	return m, nil
+}
+
+var variantKeyRE = regexp.MustCompile(`^[A-Za-z][\w-]*$`)
+
+func (m *Manifest) expandVariants() error {
+	for i := range m.Pairs {
+		p := &m.Pairs[i]
+		for _, e := range slices.Clone(p.Elements) {
+			if len(e.Variants)+len(e.Flags) > 0 && (e.Prototype == "" || e.App == "") {
+				return fmt.Errorf("pair %q: element %q has variants but no prototype and app", p.ID, e.Name)
+			}
+			groups := []struct {
+				set  map[string]string
+				attr func(key string) string
+			}{
+				{e.Variants, func(k string) string { return fmt.Sprintf("[data-variant=%q]", k) }},
+				{e.Flags, func(k string) string { return fmt.Sprintf(`[data-%s="true"]`, k) }},
+			}
+			for _, g := range groups {
+				for _, key := range slices.Sorted(maps.Keys(g.set)) {
+					class := g.set[key]
+					if !variantKeyRE.MatchString(key) {
+						return fmt.Errorf("pair %q: element %q: variant %q is not a plain name", p.ID, e.Name, key)
+					}
+					if !classSelectorRE.MatchString(class) {
+						return fmt.Errorf("pair %q: element %q: variant %q: %q is not a class selector like \".btn-primary\"", p.ID, e.Name, key, class)
+					}
+					p.Elements = append(p.Elements, Element{
+						Name:      fmt.Sprintf("%s[%s]", e.Name, key),
+						Prototype: e.Prototype + class,
+						App:       e.App + g.attr(key),
+						Class:     strings.TrimPrefix(class, "."),
+					})
+				}
+			}
+		}
+	}
+	return nil
 }
 
 var classSelectorRE = regexp.MustCompile(`^\.-?[A-Za-z_][\w-]*$`)
