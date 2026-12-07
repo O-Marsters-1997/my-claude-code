@@ -21,7 +21,7 @@ held went uninstalled with no error. Nesting one directory further to tidy thing
 installation the same way.
 
 The routines the suite calls install the same way. `grilling`, `source-synthesis` and `triage-issue`
-live in `skills/product/`. `file-issue`, `sweep`, `pr`, `fix-ci`, `fleet` and `implement` live in
+live in `skills/product/`. `borrow`, `file-issue`, `sweep`, `pr`, `fix-ci`, `fleet` and `implement` live in
 `skills/workflow/`.
 
 Keep every `description` a folded block scalar (`description: >`). A plain one-line description
@@ -160,6 +160,7 @@ the rest sit beside the suite:
 | `source-synthesis` | nobody, run it yourself | the optional `## Background Research` section of `approach.md`; `chat-to-approach` only preserves it |
 | `triage-issue` | `ticket-tracker` | bug-driven tickets, a second door straight to the board that bypasses the spine |
 | `file-issue` | nobody, run it yourself | one ad-hoc ticket with no feature label, picked up by `/implement`, a third door to the board. Its inbox mode files a bare `inbox` issue for `/sweep` |
+| `borrow` | nobody, run it yourself | one feature of an outside repo: locate it from the file list, read a sparse slice, write a technology-free mechanism brief, then an alignment note against this repo's architecture card. Hands off to `file-issue` or `to-prd`, a fifth door to the board |
 | `design-sync` | nobody, run it yourself | keeps a design prototype and the app matched with the `parity` CLI. `to-prototype` files an issue from the app and `apply` applies it in the prototype folder; `to-app` files one parent issue from the prototype's diff since `design/prototype-ref`, and `apply` cuts it into scoped tickets |
 | `sweep` | nobody, run it yourself | many small fixes (the `inbox` issues plus any pasted) clustered by file into tickets under one `sweep-YYYY-MM-DD` label, run with `/fleet dispatch`, a fourth door to the board |
 | `pr` | whoever opens a PR; it triggers on its own description | the draft PR's title and body: visual Summary, Evidence, Merge Danger, `Closes` lines |
