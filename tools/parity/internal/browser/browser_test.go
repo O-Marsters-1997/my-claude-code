@@ -79,6 +79,34 @@ func TestChromium_Screenshot(t *testing.T) {
 	}
 }
 
+func TestChromium_Measure_SharedWorkerStream(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`<!doctype html><div id="a" data-component="A">x</div>
+<script>
+  if (window.SharedWorker) new SharedWorker("/w.js");
+  else new EventSource("/stream").onerror = () => {};
+</script>`))
+	})
+	mux.HandleFunc("/w.js", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript")
+		_, _ = w.Write([]byte(`fetch("/stream")`))
+	})
+	mux.HandleFunc("/stream", func(_ http.ResponseWriter, r *http.Request) { <-r.Context().Done() })
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	c := &browser.Chromium{}
+	t.Cleanup(func() {
+		if err := c.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	if _, err := c.Measure(context.Background(), browser.Target{URL: srv.URL, Width: 800, Selectors: map[string]string{"a": "#a"}, App: true}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestChromium_Measure(t *testing.T) {
 	url := serve(t)
 	sel := map[string]string{"card": "#card", "ghost": "#nope"}
