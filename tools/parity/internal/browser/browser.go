@@ -226,6 +226,9 @@ func intercept(bc playwright.BrowserContext, t Target) (*served, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parse %s: %w", t.URL, err)
 	}
+	if err = bc.AddInitScript(playwright.Script{Content: playwright.String("delete window.SharedWorker")}); err != nil {
+		return nil, fmt.Errorf("disable shared workers: %w", err)
+	}
 	err = bc.Route("**/*", func(r playwright.Route) {
 		u, err := url.Parse(r.Request().URL())
 		switch {
