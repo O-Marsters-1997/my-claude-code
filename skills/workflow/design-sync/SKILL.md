@@ -61,6 +61,9 @@ A bare `/design-sync` changes nothing.
 - **Sync commits** carry a `Design-Sync: app@<sha>` trailer and contain nothing else.
 - **To-app wins.** A to-prototype run defers any pair named in an open to-app issue, because
   applying it would overwrite the prototype changes the app has yet to build.
+- **No evidence, no close.** A sync PR closes its ticket only when its body pastes the passing
+  `parity check --pair <id>` output. A PR that says the check or the shots were not run stays
+  draft, and its ticket stays open.
 
 ## Workflow rule
 
@@ -89,6 +92,10 @@ An unmapped prototype class only warns, so a route can rebuild a shared componen
 pass. Add a shared class (`.btn`, `.chip`) to `required = [...]` under `[parity]` in
 `design/manifest.toml` once the app has a component for it. From then on `parity check` fails
 whenever a prototype page renders that class without a `[[pair.element]]` mapping.
+
+Page layout gets the same check per pair. List a route's top-level layout blocks (`.ins-grid`,
+`.slots`, `.tk-tabs`) in `required = [...]` on its `[[pair]]`. They add to the global list for that
+pair only, so shell classes that every page renders stay out of it.
 
 ## Setup
 

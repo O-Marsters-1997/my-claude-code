@@ -3,6 +3,7 @@ package commands
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -25,8 +26,7 @@ func Router(m check.Measurer, s check.Shooter) []*cli.Command {
 			&cli.IntFlag{Name: "width", Usage: "check only this width, in px"},
 		},
 		Action: func(ctx context.Context, cmd *cli.Command) error {
-			root := cmd.String("root")
-			mf, err := manifest.Load(root)
+			root, mf, err := load(cmd)
 			if err != nil {
 				return cli.Exit(err.Error(), check.ExitSetup)
 			}
@@ -56,8 +56,7 @@ func Router(m check.Measurer, s check.Shooter) []*cli.Command {
 			&cli.IntFlag{Name: "width", Usage: "shoot only this width, in px"},
 		},
 		Action: func(ctx context.Context, cmd *cli.Command) error {
-			root := cmd.String("root")
-			mf, err := manifest.Load(root)
+			root, mf, err := load(cmd)
 			if err != nil {
 				return cli.Exit(err.Error(), check.ExitSetup)
 			}
@@ -101,9 +100,17 @@ func Router(m check.Measurer, s check.Shooter) []*cli.Command {
 	}}
 }
 
+func load(cmd *cli.Command) (string, manifest.Manifest, error) {
+	root, err := filepath.Abs(cmd.String("root"))
+	if err != nil {
+		return "", manifest.Manifest{}, fmt.Errorf("resolve root: %w", err)
+	}
+	m, err := manifest.Load(root)
+	return root, m, err
+}
+
 func mapPair(ctx context.Context, cmd *cli.Command, m check.Measurer) error {
-	root := cmd.String("root")
-	mf, err := manifest.Load(root)
+	root, mf, err := load(cmd)
 	if err != nil {
 		return cli.Exit(err.Error(), check.ExitSetup)
 	}
@@ -118,8 +125,7 @@ func mapPair(ctx context.Context, cmd *cli.Command, m check.Measurer) error {
 }
 
 func directionReport(ctx context.Context, cmd *cli.Command) error {
-	root := cmd.String("root")
-	m, err := manifest.Load(root)
+	root, m, err := load(cmd)
 	if err != nil {
 		return cli.Exit(err.Error(), check.ExitSetup)
 	}
@@ -134,8 +140,7 @@ func directionReport(ctx context.Context, cmd *cli.Command) error {
 }
 
 func writeTokens(ctx context.Context, cmd *cli.Command) error {
-	root := cmd.String("root")
-	m, err := manifest.Load(root)
+	root, m, err := load(cmd)
 	if err != nil {
 		return cli.Exit(err.Error(), check.ExitSetup)
 	}

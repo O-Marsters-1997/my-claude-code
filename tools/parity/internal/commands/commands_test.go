@@ -141,6 +141,25 @@ func TestShots(t *testing.T) {
 		})
 	}
 	t.Run("targets", shotsTargets)
+	t.Run("relative root", shotsRelativeRoot)
+}
+
+func shotsRelativeRoot(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	t.Cleanup(srv.Close)
+	root := writeRepo(t, "[parity]\napp_url='"+srv.URL+"'\nwidths=[1440]\n[[pair]]\nid='rail'\nroute='/r'\nprototype='rail.html'\n")
+	t.Chdir(root)
+	s := &fakeShooter{}
+	if code, _ := runCmd(t, nil, s, "shots"); code != 0 {
+		t.Fatalf("exit = %d", code)
+	}
+	if len(s.targets) != 2 {
+		t.Fatalf("shots = %d, want 2", len(s.targets))
+	}
+	want := "file://" + filepath.Join(root, "design", "prototype", "rail.html")
+	if got := s.targets[1].URL; got != want {
+		t.Errorf("prototype URL = %q, want %q", got, want)
+	}
 }
 
 func shotsTargets(t *testing.T) {
@@ -289,6 +308,7 @@ func TestCheck(t *testing.T) {
 		{"required and unmapped fails", withRequired("['.btn']"), protoUnmapped, []string{"--width", "390"}, 1, "unmapped required prototype .btn pair rail [default@390]\n", 2},
 		{"required and mapped passes", withRequired("['.btn']"), matching, []string{"--width", "390"}, 0, "", 2},
 		{"unmapped outside required warns", withRequired("['.chip']"), protoUnmapped, []string{"--width", "390"}, 0, "unmapped prototype .btn\n", 2},
+		{"pair required and unmapped fails", strings.Replace(manifestFor(srv.URL, ""), "fixture='echo {}'\n", "fixture='echo {}'\nrequired=['.btn']\n", 1), protoUnmapped, []string{"--width", "390"}, 1, "unmapped required prototype .btn pair rail [default@390]\n", 2},
 		{"absent setting warns only", manifestFor(srv.URL, ""), protoUnmapped, []string{"--width", "390"}, 0, "unmapped prototype .btn\n", 2},
 		{"state width and pair filter", manifestFor(srv.URL, "[[pair.state]]\nname='open'\nwidth=390\n"), matching, []string{"--pair", "rail"}, 0, "", 6},
 		{"global element compares", globalManifest, matching, []string{"--width", "390"}, 0, "", 2},

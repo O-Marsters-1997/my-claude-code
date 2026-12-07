@@ -51,6 +51,7 @@ func TestLoad_errors(t *testing.T) {
 		{"bad required", "[parity]\nrequired=['btn']\n", `parity.required: "btn"`},
 		{"compound required", "[parity]\nrequired=['.a.b']\n", `parity.required: ".a.b"`},
 		{"empty required", "[parity]\nrequired=['']\n", `parity.required: ""`},
+		{"bad pair required", "[[pair]]\nid='a'\nrequired=['slots']\n", `pair "a": required: "slots"`},
 		{"unknown known element", "[[pair]]\nid='a'\n[[pair.known]]\nelement='ghost'\n", `pair "a"`},
 	}
 	for _, tt := range tests {
@@ -75,6 +76,13 @@ func TestLoad_required(t *testing.T) {
 	}
 	if diff := cmp.Diff([]string{".btn", ".kpi-card"}, m.Parity.Required); diff != "" {
 		t.Errorf("Required (-want +got):\n%s", diff)
+	}
+	m, err = manifest.Load(write(t, "[[pair]]\nid='a'\nrequired=['.slots']\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff([]string{".slots"}, m.Pairs[0].Required); diff != "" {
+		t.Errorf("pair Required (-want +got):\n%s", diff)
 	}
 }
 

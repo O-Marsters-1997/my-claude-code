@@ -28,6 +28,11 @@ and stop.
 A changed prototype file with no manifest entry gets a ticket to add the manifest pair, or a
 question to the user. Ignore changes under `snapshots/`.
 
+Then check each pair's fixture. Run `parity shots --pair <id> --state default` and look at both
+images. If the app renders an empty, loading or sparse state where the prototype shows content,
+the fixture is too thin for the check to mean anything. Cut a fixture ticket for that pair and
+block its route ticket on it.
+
 ## 4. Cut the children
 
 One ticket per pair, so each is one reviewable PR. Merge pairs only when they share a component and
@@ -37,8 +42,14 @@ including:
 - a title that names the outcome (`Match the ticket card to the new prototype`)
 - what changed, from the diff, noting both screen sizes
 - the prototype files and the manifest target, read from the manifest
+- for a route pair, its top-level layout blocks: the prototype classes that give the page its
+  structure (`.ins-grid`, `.slots`, `.tk-tabs`). The ticket adds them to that pair's `required`
+  in `design/manifest.toml` first and maps each with a `[[pair.element]]`, so a page missing its
+  structure fails the check instead of warning
 - acceptance criteria: the frontend definition of done holds, plus:
-  - `parity check --pair <id>` passes.
+  - `parity check --pair <id>` passes with the layout blocks in the pair's `required`.
+  - The PR body pastes that passing output. Without it the PR stays draft and does not close
+    this ticket (see Conventions in SKILL.md).
   - Mismatch lines at ticket time: <pasted `parity check --pair <id>` output>
 - `Blocked by` wherever one ticket changes a shared component another uses
 

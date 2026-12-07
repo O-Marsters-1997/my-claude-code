@@ -41,17 +41,18 @@ func Prototype(dir, class string) ([]Location, error) {
 
 func scan(root string, wantFile func(string) bool, match func(string) bool, skipDir func(string) bool) ([]Location, error) {
 	var hits []Location
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+	symlinkFollowingRoot := root + string(filepath.Separator)
+	err := filepath.WalkDir(symlinkFollowingRoot, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() {
-			if path != root && (strings.HasPrefix(d.Name(), ".") || skipDir(d.Name())) {
+			if path != symlinkFollowingRoot && (strings.HasPrefix(d.Name(), ".") || skipDir(d.Name())) {
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		if !wantFile(path) {
+		if !d.Type().IsRegular() || !wantFile(path) {
 			return nil
 		}
 		data, err := os.ReadFile(path)

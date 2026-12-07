@@ -56,6 +56,11 @@ func TestApp(t *testing.T) {
 		".git/g":             "data-component=\"card\"\n",
 		"only.tsx":           "data-component=\"solo\"\n",
 	})
+	linked := t.TempDir()
+	write(t, linked, map[string]string{"p.html": "data-component=\"card\"\n"})
+	if err := os.Symlink(linked, filepath.Join(root, "linked")); err != nil {
+		t.Fatal(err)
+	}
 	tests := []struct {
 		name, component string
 		want            []string
@@ -103,4 +108,17 @@ func TestPrototype(t *testing.T) {
 			}
 		})
 	}
+	t.Run("symlinked dir", func(t *testing.T) {
+		link := filepath.Join(t.TempDir(), "prototype")
+		if err := os.Symlink(dir, link); err != nil {
+			t.Fatal(err)
+		}
+		got, err := locate.Prototype(link, "solo")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if g := lines(t, got, link); !slices.Equal(g, []string{"t/u.css:1"}) {
+			t.Errorf("Prototype(link, solo) = %v, want [t/u.css:1]", g)
+		}
+	})
 }

@@ -32,6 +32,7 @@ type Pair struct {
 	Route     string      `toml:"route"`
 	Prototype string      `toml:"prototype"` // page under Settings.Prototype, may carry ?query
 	Fixture   string      `toml:"fixture"`   // shell command, run from the repo root
+	Required  []string    `toml:"required"`  // added to Settings.Required for this pair only
 	Elements  []Element   `toml:"element"`
 	States    []State     `toml:"state"`
 	Known     []KnownDiff `toml:"known"`
@@ -186,11 +187,18 @@ func expandVariants(elements []Element) ([]Element, error) {
 
 var classSelectorRE = regexp.MustCompile(`^\.-?[A-Za-z_][\w-]*$`)
 
-func (m Manifest) validate() error {
-	for _, c := range m.Parity.Required {
+func validateRequired(classes []string) error {
+	for _, c := range classes {
 		if !classSelectorRE.MatchString(c) {
-			return fmt.Errorf("parity.required: %q is not a class selector like \".btn\"", c)
+			return fmt.Errorf("required: %q is not a class selector like \".btn\"", c)
 		}
+	}
+	return nil
+}
+
+func (m Manifest) validate() error {
+	if err := validateRequired(m.Parity.Required); err != nil {
+		return fmt.Errorf("parity.%w", err)
 	}
 	ids := map[string]bool{}
 	for _, p := range m.Pairs {
@@ -206,6 +214,9 @@ func (m Manifest) validate() error {
 }
 
 func (p Pair) validate() error {
+	if err := validateRequired(p.Required); err != nil {
+		return err
+	}
 	elements := map[string]bool{}
 	for _, e := range p.Elements {
 		if elements[e.Name] {
