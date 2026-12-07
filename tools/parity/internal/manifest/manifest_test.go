@@ -101,8 +101,8 @@ element = "btn[primary]"
 	}
 	want := []manifest.Element{
 		{Name: "btn", Prototype: ".btn", App: `[data-component="button"]`},
-		{Name: "btn[primary]", Prototype: ".btn.btn-primary", App: `[data-component="button"][data-variant="primary"]`, Class: "btn-primary"},
-		{Name: "btn[small]", Prototype: ".btn.btn-sm", App: `[data-component="button"][data-small="true"]`, Class: "btn-sm"},
+		{Name: "btn[primary]", Prototype: ".btn.btn-primary", App: `[data-component="button"][data-variant="primary"]`, Class: "btn-primary", Parent: "btn"},
+		{Name: "btn[small]", Prototype: ".btn.btn-sm", App: `[data-component="button"][data-small="true"]`, Class: "btn-sm", Parent: "btn"},
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("Load elements (-want +got):\n%s", diff)
@@ -123,5 +123,58 @@ func TestLoad_variantErrors(t *testing.T) {
 				t.Error("Load() error = nil, want error")
 			}
 		})
+	}
+}
+
+func TestLoad_globalElements(t *testing.T) {
+	const head = `
+[[parity.element]]
+name = "btn"
+prototype = ".btn"
+app = '[data-component="button"]'
+variants = { primary = ".btn-primary" }
+[[parity.element]]
+name = "chip"
+prototype = ".chip"
+app = '[data-component="chip"]'
+`
+	names := func(m manifest.Manifest, pair int) []string {
+		var out []string
+		for _, e := range m.Pairs[pair].Elements {
+			out = append(out, e.Name)
+		}
+		return out
+	}
+	m, err := manifest.Load(write(t, head+`
+[[pair]]
+id = "a"
+[[pair]]
+id = "b"
+[[pair.element]]
+name = "btn"
+prototype = ".button"
+app = '[data-component="button"]'
+[[pair.element]]
+name = "extra"
+prototype = ".extra"
+app = '[data-component="extra"]'
+[[pair.known]]
+element = "chip"
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff([]string{"btn", "chip", "btn[primary]"}, names(m, 0)); diff != "" {
+		t.Errorf("pair a elements (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff([]string{"btn", "extra", "chip"}, names(m, 1)); diff != "" {
+		t.Errorf("pair b elements, override drops global variants (-want +got):\n%s", diff)
+	}
+	if !m.Pairs[0].Elements[1].Global || m.Pairs[1].Elements[0].Global {
+		t.Error("Global flag: want global chip and pair-owned btn")
+	}
+
+	if _, err := manifest.Load(write(t, head+"[[parity.element]]\nname = \"chip\"\n")); err == nil {
+		t.Error("Load() with duplicate global element: error = nil, want error")
 	}
 }
