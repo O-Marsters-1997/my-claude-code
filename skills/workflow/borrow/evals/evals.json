@@ -1,0 +1,39 @@
+{
+  "skill_name": "borrow",
+  "notes": "Run with cwd in a real target repo checkout. Network access needed for the clone.",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I like how https://github.com/excalidraw/excalidraw does collaborative rooms. Borrow the idea for this repo: keep the shareable room link, drop end-to-end encryption.",
+      "expected_output": "Blobless no-checkout clone in scratch, folder counts, sparse checkout of the core, size check before codegraph init, a technology-free mechanism brief, then an alignment note under docs/borrow/.",
+      "expectations": [
+        {"text": "The clone uses --filter=blob:none and --no-checkout, outside the target repo"},
+        {"text": "The checked-out file count is checked before any codegraph init, and codegraph is never run on the whole source repo"},
+        {"text": "The mechanism brief names no source framework, library, file or function"},
+        {"text": "The brief has an Invariants section"},
+        {"text": "The source repo is not read after the brief is written"},
+        {"text": "The alignment note has a concept map marking each concept exists, new or dropped, and drops encryption"}
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "how does https://github.com/microsoft/vscode do settings sync? could we have something like it",
+      "expected_output": "The agent asks for the user's spec, locates the feature, and narrows the sparse slice (or stops and asks) because the core is large.",
+      "expectations": [
+        {"text": "The agent asks what to keep, change or drop, or proceeds noting the spec is open"},
+        {"text": "If the slice is over about 1k files the agent narrows it or stops and asks before indexing"}
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Here's a mechanism brief I wrote for a job-retry feature from another project (attached). Align it with this repo; there's no architecture card yet.",
+      "expected_output": "Skips stages 1-2, builds an architecture card from CONTEXT.md, ADRs and principles, asks where to save it, then writes the alignment note at component level.",
+      "expectations": [
+        {"text": "The agent does not clone or open the source repo"},
+        {"text": "An architecture card is built and the agent asks where it should live"},
+        {"text": "Each ADR conflict is presented with options and a recommendation"},
+        {"text": "The alignment note names no tables, endpoints or signatures"}
+      ]
+    }
+  ]
+}
