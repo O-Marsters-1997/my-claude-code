@@ -270,6 +270,8 @@ func TestCheck(t *testing.T) {
 	withRequired := func(required string) string {
 		return strings.Replace(manifestFor(srv.URL, ""), "widths=[1440,390]\n", "widths=[1440,390]\nrequired="+required+"\n", 1)
 	}
+	globalManifest := "[parity]\napp_url='" + srv.URL + "'\nwidths=[1440,390]\n[[parity.element]]\nname='item'\nprototype='.rail-item'\napp='[data-component=\"RailItem\"]'\n" +
+		"[[pair]]\nid='rail'\nroute='/r'\nprototype='rail.html'\nfixture='echo {}'\n"
 	line := "item [default@1440] padding-top app 8px, prototype 4px (design/prototype/rail.css:1 | app/rail.tsx:1, design/manifest.toml:12)\n"
 	tests := []struct {
 		name     string
@@ -289,6 +291,8 @@ func TestCheck(t *testing.T) {
 		{"unmapped outside required warns", withRequired("['.chip']"), protoUnmapped, []string{"--width", "390"}, 0, "unmapped prototype .btn\n", 2},
 		{"absent setting warns only", manifestFor(srv.URL, ""), protoUnmapped, []string{"--width", "390"}, 0, "unmapped prototype .btn\n", 2},
 		{"state width and pair filter", manifestFor(srv.URL, "[[pair.state]]\nname='open'\nwidth=390\n"), matching, []string{"--pair", "rail"}, 0, "", 6},
+		{"global element compares", globalManifest, matching, []string{"--width", "390"}, 0, "", 2},
+		{"global element absent from page is skipped", globalManifest, missing, []string{"--width", "390"}, 0, "", 2},
 		{"unknown pair", manifestFor(srv.URL, ""), matching, []string{"--pair", "nope"}, 2, "", 0},
 		{"dead app", manifestFor("http://127.0.0.1:1", ""), matching, nil, 2, "", 0},
 		{"bad manifest", "[[pair]]\nid='a'\n[[pair]]\nid='a'\n", matching, nil, 2, "", 0},

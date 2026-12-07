@@ -216,7 +216,7 @@ func (r *report) pair(ctx context.Context, p manifest.Pair, appURL string, fx fi
 		if err != nil {
 			return fmt.Errorf("measure prototype %s@%d: %w", st.Name, w, err)
 		}
-		res := compare.Compare(st.Name, w, app, proto, p.Known)
+		res := r.compare(p, st.Name, w, app, proto)
 		runs++
 		for _, m := range res.Mismatches {
 			if err := r.mismatch(p, m); err != nil {
@@ -250,6 +250,19 @@ func (r *report) pair(ctx context.Context, p manifest.Pair, appURL string, fx fi
 		}
 	}
 	return nil
+}
+
+func (r *report) compare(p manifest.Pair, state string, width int, app, proto compare.Snapshot) compare.Result {
+	known := p.Known
+	for _, e := range p.Elements {
+		if !e.Global || proto.Nodes[e.Name].Found {
+			continue
+		}
+		delete(app.Nodes, e.Name)
+		delete(proto.Nodes, e.Name)
+		known = slices.DeleteFunc(slices.Clone(known), func(k manifest.KnownDiff) bool { return k.Element == e.Name })
+	}
+	return compare.Compare(state, width, app, proto, known)
 }
 
 func (r *report) mismatch(p manifest.Pair, m compare.Mismatch) error {
