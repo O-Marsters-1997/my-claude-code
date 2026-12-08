@@ -28,10 +28,14 @@ and stop.
 A changed prototype file with no manifest entry gets a ticket to add the manifest pair, or a
 question to the user. Ignore changes under `snapshots/`.
 
-Then check each pair's fixture. Run `parity shots --pair <id> --state default` and look at both
-images. If the app renders an empty, loading or sparse state where the prototype shows content,
-the fixture is too thin for the check to mean anything. Cut a fixture ticket for that pair and
-block its route ticket on it.
+Then check each pair's fixture. A `data-mismatch` line from `parity check --pair <id>` means the
+two sides render different data, so none of that pair's other lines can be trusted. Cut a fixture
+ticket for that pair, which builds the fixture from the prototype's `data/*.js` (see Like for
+like in SKILL.md), and block its route ticket on it. Leave that pair's mismatch lines out of its
+route ticket, because they will change once the data matches.
+
+Also cut a ticket for each overlay or state the prototype changed that has no `[[pair.state]]`
+yet: palette, key sheet, menus, dialogs, collapsed rail, composer.
 
 ## 4. Cut the children
 
@@ -47,8 +51,8 @@ including:
   in `design/manifest.toml` first and maps each with a `[[pair.element]]`, so a page missing its
   structure fails the check instead of warning
 - acceptance criteria: the frontend definition of done holds, plus:
-  - `parity check --pair <id>` passes with the layout blocks in the pair's `required`.
-  - The PR body pastes that passing output. Without it the PR stays draft and does not close
+  - `parity check --pair <id>` exits 0 with the layout blocks in the pair's `required`.
+  - The PR body pastes that run's `--summary` output. Without it the PR stays draft and does not close
     this ticket (see Conventions in SKILL.md).
   - Mismatch lines at ticket time: <pasted `parity check --pair <id>` output>
 - `Blocked by` wherever one ticket changes a shared component another uses

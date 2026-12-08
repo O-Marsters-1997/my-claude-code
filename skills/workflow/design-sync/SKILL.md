@@ -62,8 +62,38 @@ A bare `/design-sync` changes nothing.
 - **To-app wins.** A to-prototype run defers any pair named in an open to-app issue, because
   applying it would overwrite the prototype changes the app has yet to build.
 - **No evidence, no close.** A sync PR closes its ticket only when its body pastes the passing
-  `parity check --pair <id>` output. A PR that says the check or the shots were not run stays
-  draft, and its ticket stays open.
+  `parity check --pair <id> --summary` output. A PR that says the check or the shots were not run
+  stays draft, and its ticket stays open. That clean check is a route PR's definition of done.
+
+## Like for like
+
+`parity check` exits 0 only when nothing unexplained is left: no mismatch, missing element,
+unserved URL, unmapped required class or data mismatch. A `[[pair.known]]` entry, with its reason,
+is the only way to explain a difference. Never add a tolerance to quieten noise. Each line starts
+with its pair id. `--summary` prints each pair's counts by element and by property instead of
+every line.
+
+Both sides must show the same thing, or every line is noise:
+
+- **Same data.** A pair's `fixture` command must serve the prototype's own view models, built from
+  its `data/*.js` (`window.VIEW.<page>`), not a capture of the app's demo. When the two pages share
+  under half their words, `check` prints `data-mismatch` first and fails. Fix the fixture before
+  reading any other line.
+- **Same element.** Each selector measures the first rendered match on its side. A selector with no
+  rendered match reports `missing`.
+- **Same state.** Overlays and interactive states get a `[[pair.state]]` with steps on both sides:
+  the command palette, key sheet, menus, dialogs, a collapsed rail, the composer. The default state
+  never shows them, so without a state they are never measured.
+
+```toml
+[[pair.state]]
+name = "palette"
+app.steps = [{ kind = "click", selector = '[data-component="palette-trigger"]' }]
+prototype.steps = [{ kind = "click", selector = ".palette-trigger" }]
+```
+
+Step kinds are `click`, `hover` and `localStorage` (`key`, `value`, then a reload). A `query`
+on either side is appended to its URL instead.
 
 ## Workflow rule
 
@@ -93,8 +123,8 @@ pass. Add a shared class (`.btn`, `.chip`) to `required = [...]` under `[parity]
 `design/manifest.toml` once the app has a component for it. From then on `parity check` fails
 whenever a prototype page renders that class without a `[[pair.element]]` mapping.
 
-Page layout gets the same check per pair. List a route's top-level layout blocks (`.ins-grid`,
-`.slots`, `.tk-tabs`) in `required = [...]` on its `[[pair]]`. They add to the global list for that
+Page layout gets the same check per pair. Every route pair lists its top-level layout blocks
+(`.ins-grid`, `.slots`, `.tk-tabs`) in `required = [...]` on its `[[pair]]`. They add to the global list for that
 pair only, so shell classes that every page renders stay out of it.
 
 ## Setup
