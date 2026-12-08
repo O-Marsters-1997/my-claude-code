@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"iter"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -43,6 +44,7 @@ type Options struct {
 	Measurer Measurer
 	Shooter  Shooter
 	State    string
+	Summary  bool // print per-pair counts instead of every line
 	Out      io.Writer
 }
 
@@ -188,11 +190,22 @@ type report struct {
 	o        Options
 	failed   bool
 	seen     map[string]bool
+	data     []string
 	lines    []string
 	warnings []string
+	pairs    []*pairStats
+	cur      *pairStats
+}
+
+type pairStats struct {
+	id                                                   string
+	mismatches, missing, unmapped, unserved, data, stale int
+	elements, props                                      map[string]int
 }
 
 func (r *report) pair(ctx context.Context, p manifest.Pair, appURL string, fx fixture.Fixture) error {
+	r.cur = &pairStats{id: p.ID, elements: map[string]int{}, props: map[string]int{}}
+	r.pairs = append(r.pairs, r.cur)
 	settings := r.o.Manifest.Parity
 	appSel, protoSel := map[string]string{}, map[string]string{}
 	for _, e := range p.Elements {
@@ -218,27 +231,33 @@ func (r *report) pair(ctx context.Context, p manifest.Pair, appURL string, fx fi
 		}
 		res := r.compare(p, st.Name, w, app, proto)
 		runs++
+		where := fmt.Sprintf("[%s@%d]", st.Name, w)
+		if res.TextShare < compare.TextShareFloor {
+			r.failed = true
+			r.cur.data++
+			r.data = append(r.data, fmt.Sprintf("%s: data-mismatch %s app and prototype share %.0f%% of their words, so they render different data",
+				p.ID, where, 100*res.TextShare))
+		}
 		for _, m := range res.Mismatches {
 			if err := r.mismatch(p, m); err != nil {
 				return err
 			}
 		}
-		where := fmt.Sprintf("[%s@%d]", st.Name, w)
 		for _, name := range res.Missing {
-			r.warn(true, "missing %s %s", name, where)
+			r.warn(true, &r.cur.missing, "missing %s %s", name, where)
 		}
 		for _, u := range res.Unserved {
-			r.warn(true, "unserved %s %s", u, where)
+			r.warn(true, &r.cur.unserved, "unserved %s %s", u, where)
 		}
 		for _, u := range res.UnmappedApp {
-			r.warn(false, "unmapped app %s", u)
+			r.warn(false, &r.cur.unmapped, "unmapped app %s", u)
 		}
 		for _, u := range res.UnmappedPrototype {
 			if slices.Contains(settings.Required, u) || slices.Contains(p.Required, u) {
-				r.warn(true, "unmapped required prototype %s pair %s %s", u, p.ID, where)
+				r.warn(true, &r.cur.unmapped, "unmapped required prototype %s %s", u, where)
 				continue
 			}
-			r.warn(false, "unmapped prototype %s", u)
+			r.warn(false, &r.cur.unmapped, "unmapped prototype %s", u)
 		}
 		for _, k := range res.Stale {
 			staleCount[k]++
@@ -246,7 +265,7 @@ func (r *report) pair(ctx context.Context, p manifest.Pair, appURL string, fx fi
 	}
 	for _, k := range p.Known {
 		if runs > 0 && staleCount[k] == runs {
-			r.warn(false, "stale known difference %s %s app %s, prototype %s", k.Element, k.Property, k.App, k.Prototype)
+			r.warn(false, &r.cur.stale, "stale known difference %s %s app %s, prototype %s", k.Element, k.Property, k.App, k.Prototype)
 		}
 	}
 	return nil
@@ -286,8 +305,11 @@ func (r *report) mismatch(p manifest.Pair, m compare.Mismatch) error {
 		return err
 	}
 	r.failed = true
-	r.lines = append(r.lines, fmt.Sprintf("%s [%s@%d] %s app %s, prototype %s (%s | %s)",
-		m.Element, m.State, m.Width, m.Property, m.App, m.Prototype, r.locs(protoLocs), r.locs(appLocs)))
+	r.cur.mismatches++
+	r.cur.elements[m.Element]++
+	r.cur.props[string(m.Property)]++
+	r.lines = append(r.lines, fmt.Sprintf("%s: %s [%s@%d] %s app %s, prototype %s (%s | %s)",
+		p.ID, m.Element, m.State, m.Width, m.Property, m.App, m.Prototype, r.locs(protoLocs), r.locs(appLocs)))
 	return nil
 }
 
@@ -306,18 +328,48 @@ func (r *report) locs(ls []locate.Location) string {
 	return strings.Join(parts, ", ")
 }
 
-func (r *report) warn(fails bool, format string, args ...any) {
-	line := fmt.Sprintf(format, args...)
+func (r *report) warn(fails bool, count *int, format string, args ...any) {
+	line := r.cur.id + ": " + fmt.Sprintf(format, args...)
 	if r.seen[line] {
 		return
 	}
 	r.seen[line] = true
+	*count++
 	r.failed = r.failed || fails
 	r.warnings = append(r.warnings, line)
 }
 
+func (s *pairStats) summary() []string {
+	out := []string{fmt.Sprintf("%s: %d mismatches, %d missing, %d unmapped, %d unserved, %d data-mismatch",
+		s.id, s.mismatches, s.missing, s.unmapped, s.unserved, s.data)}
+	for _, c := range []struct {
+		label  string
+		counts map[string]int
+	}{{"elements", s.elements}, {"properties", s.props}} {
+		if len(c.counts) == 0 {
+			continue
+		}
+		keys := slices.SortedFunc(maps.Keys(c.counts), func(a, b string) int {
+			return cmp.Or(cmp.Compare(c.counts[b], c.counts[a]), cmp.Compare(a, b))
+		})
+		parts := make([]string, len(keys))
+		for i, k := range keys {
+			parts[i] = fmt.Sprintf("%s %d", k, c.counts[k])
+		}
+		out = append(out, fmt.Sprintf("  %s: %s", c.label, strings.Join(parts, ", ")))
+	}
+	return out
+}
+
 func (r *report) finish() (int, error) {
-	for _, l := range slices.Concat(r.lines, r.warnings) {
+	out := slices.Concat(r.data, r.lines, r.warnings)
+	if r.o.Summary {
+		out = nil
+		for _, s := range r.pairs {
+			out = append(out, s.summary()...)
+		}
+	}
+	for _, l := range out {
 		if _, err := fmt.Fprintln(r.o.Out, l); err != nil {
 			return ExitSetup, fmt.Errorf("write report: %w", err)
 		}

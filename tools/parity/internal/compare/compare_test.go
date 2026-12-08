@@ -65,8 +65,29 @@ func TestCompare_missingAndWarnings(t *testing.T) {
 	app := compare.Snapshot{Nodes: map[string]compare.Node{"a": {Found: true}, "b": {}}, Unmapped: []compare.Candidate{{Selector: "u", Text: "t"}}, Unserved: []string{"/api/x"}}
 	prot := compare.Snapshot{Nodes: map[string]compare.Node{"a": {}, "c": {Found: true}}, Unmapped: []compare.Candidate{{Selector: "cls"}}}
 	got := compare.Compare("s", 390, app, prot, nil)
-	want := compare.Result{Missing: []string{"a", "b", "c"}, UnmappedApp: []string{"u"}, UnmappedPrototype: []string{"cls"}, Unserved: []string{"/api/x"}}
+	want := compare.Result{Missing: []string{"a", "b", "c"}, UnmappedApp: []string{"u"}, UnmappedPrototype: []string{"cls"}, Unserved: []string{"/api/x"}, TextShare: 1}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("(-want +got):\n%s", diff)
+	}
+}
+
+func TestCompare_textShare(t *testing.T) {
+	tests := []struct {
+		name, app, prot string
+		want            float64
+	}{
+		{"both empty", "", "", 1},
+		{"same words, case and punctuation aside", "Tickets: 3 open", "tickets 3 OPEN.", 1},
+		{"half shared", "home tickets alpha beta", "home tickets gamma delta", 2.0 / 6},
+		{"empty app", "", "home tickets", 0},
+		{"repeats count once", "a a a b", "a b", 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := compare.Compare("s", 1440, compare.Snapshot{Text: tt.app}, compare.Snapshot{Text: tt.prot}, nil).TextShare
+			if got != tt.want {
+				t.Errorf("TextShare(%q, %q) = %v, want %v", tt.app, tt.prot, got, tt.want)
+			}
+		})
 	}
 }
