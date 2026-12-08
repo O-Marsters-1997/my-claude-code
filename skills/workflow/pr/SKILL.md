@@ -51,7 +51,8 @@ preamble, no restating the title, no lists of files touched.
 Lead with a visual when the change has a shape worth seeing, then one line of
 prose stating the intent. A trivial change gets the prose line alone.
 
-- **UI changes:** screenshots of the changed screen. This beats any diagram.
+- **UI changes:** the screenshots in Evidence are the visual. Do not repeat
+  them here.
 - **Everything else:** at most one or two of the views below, the smallest that
   makes the point. Keep only the calls, files, states and boundaries the
   reviewer needs.
@@ -89,14 +90,48 @@ control flow):
 
 ## Evidence
 
-Show proof the change works, one line per side. Screenshots for visual
-changes; otherwise the exact test, command or skill run with its result before
+Show proof the change works, one line per side. Screenshots for UI changes
+(see [Screenshots](#screenshots)); otherwise the exact test, command or skill run with its result before
 and after. For skill or prose-only changes, a one-line note of the invocation
 you ran and what it produced is enough.
 
 If nothing could be run, write `Not verified: <why>` in place of the two lines.
 Never describe a check you did not run. A reviewer who trusts false evidence
 merges a broken change, which is worse than one who knows to check.
+
+## Screenshots
+
+A PR whose diff changes anything rendered (components, templates, styles,
+copy on screen, UI assets) embeds before and after screenshots. A reviewer
+who can see the screen does not need to check the branch out.
+
+1. **Before:** shoot the base branch, not your memory of it. If you have not
+   edited yet, shoot first. Otherwise check the base out beside your work
+   with `git worktree add --detach <scratch-dir> <base>`, run the app there
+   and shoot it. Remove the worktree afterwards.
+2. **After:** shoot the branch.
+3. **Like for like:** use the same URL, data, viewport, scroll position, crop
+   and theme on both sides, or the comparison is useless. Default to 1280×800.
+   Add 390×844 when the change touches responsive layout, and a dark pair when
+   the app has a dark theme.
+4. **Capture:** use the repo's own way of running the app (a `run` skill,
+   a Playwright script, the browser tools) on the real app, never a mockup.
+   Name files `<screen>-<before|after>.png` in the scratchpad. Open every
+   image and check it shows the change before you upload it.
+5. **Layout:** one table row per screen, referencing the local files:
+
+   ```markdown
+   | Before | After |
+   | --- | --- |
+   | ![Settings before](./settings-before.png) | ![Settings after](./settings-after.png) |
+   ```
+
+6. **Upload:** pass each file with `--attach` (see Opening the PR). `gh`
+   uploads it and rewrites the local path to the hosted image. Never commit
+   images to the branch or push them elsewhere to get a URL.
+
+If the app cannot be run or a shot fails, write `Not verified: <why>` in
+Evidence. Never substitute a stale or invented image.
 
 ## Merge Danger
 
@@ -126,9 +161,13 @@ merge. A bundle covering several tickets repeats the line for each.
 2. Open it as a draft:
 
    ```bash
-   gh pr create --draft --title "<title>" --body "<body>"
+   gh pr create --draft --title "<title>" --body-file <body.md>
    ```
 
    Add `--base <branch>` only when you were given a base; otherwise use the
-   repo default.
+   repo default. With screenshots, write the body file next to the images and
+   add one `--attach <file>` per image; `gh` resolves paths in the body
+   relative to the body file. `--attach` needs `gh` 2.99 or later: if
+   `gh pr create --help` does not list it, open the PR without images and
+   tell the user the screenshots are saved locally, giving their paths.
 3. Print the PR URL.
