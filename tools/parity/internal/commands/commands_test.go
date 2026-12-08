@@ -286,12 +286,16 @@ func TestCheck(t *testing.T) {
 		true:  matching[true],
 		false: {Nodes: matching[false].Nodes, Unmapped: []compare.Candidate{{Selector: ".btn"}}},
 	}
+	otherData := map[bool]compare.Snapshot{
+		true:  {Nodes: differing[true].Nodes, Text: "Home Tickets alpha beta gamma"},
+		false: {Nodes: differing[false].Nodes, Text: "Home Tickets delta epsilon zeta"},
+	}
 	withRequired := func(required string) string {
 		return strings.Replace(manifestFor(srv.URL, ""), "widths=[1440,390]\n", "widths=[1440,390]\nrequired="+required+"\n", 1)
 	}
 	globalManifest := "[parity]\napp_url='" + srv.URL + "'\nwidths=[1440,390]\n[[parity.element]]\nname='item'\nprototype='.rail-item'\napp='[data-component=\"RailItem\"]'\n" +
 		"[[pair]]\nid='rail'\nroute='/r'\nprototype='rail.html'\nfixture='echo {}'\n"
-	line := "item [default@1440] padding-top app 8px, prototype 4px (design/prototype/rail.css:1 | app/rail.tsx:1, design/manifest.toml:12)\n"
+	line := "rail: item [default@1440] padding-top app 8px, prototype 4px (design/prototype/rail.css:1 | app/rail.tsx:1, design/manifest.toml:12)\n"
 	tests := []struct {
 		name     string
 		manifest string
@@ -303,13 +307,19 @@ func TestCheck(t *testing.T) {
 	}{
 		{"pass", manifestFor(srv.URL, ""), matching, nil, 0, "", 4},
 		{"mismatch with locations", manifestFor(srv.URL, ""), differing, []string{"--width", "1440"}, 1, line, 2},
-		{"missing element fails", manifestFor(srv.URL, ""), missing, []string{"--width", "390"}, 1, "missing item [default@390]\n", 2},
-		{"unmapped warns only", manifestFor(srv.URL, ""), unmapped, []string{"--width", "390"}, 0, "unmapped app Extra\n", 2},
-		{"required and unmapped fails", withRequired("['.btn']"), protoUnmapped, []string{"--width", "390"}, 1, "unmapped required prototype .btn pair rail [default@390]\n", 2},
+		{"missing element fails", manifestFor(srv.URL, ""), missing, []string{"--width", "390"}, 1, "rail: missing item [default@390]\n", 2},
+		{"unmapped warns only", manifestFor(srv.URL, ""), unmapped, []string{"--width", "390"}, 0, "rail: unmapped app Extra\n", 2},
+		{"required and unmapped fails", withRequired("['.btn']"), protoUnmapped, []string{"--width", "390"}, 1, "rail: unmapped required prototype .btn [default@390]\n", 2},
 		{"required and mapped passes", withRequired("['.btn']"), matching, []string{"--width", "390"}, 0, "", 2},
-		{"unmapped outside required warns", withRequired("['.chip']"), protoUnmapped, []string{"--width", "390"}, 0, "unmapped prototype .btn\n", 2},
-		{"pair required and unmapped fails", strings.Replace(manifestFor(srv.URL, ""), "fixture='echo {}'\n", "fixture='echo {}'\nrequired=['.btn']\n", 1), protoUnmapped, []string{"--width", "390"}, 1, "unmapped required prototype .btn pair rail [default@390]\n", 2},
-		{"absent setting warns only", manifestFor(srv.URL, ""), protoUnmapped, []string{"--width", "390"}, 0, "unmapped prototype .btn\n", 2},
+		{"unmapped outside required warns", withRequired("['.chip']"), protoUnmapped, []string{"--width", "390"}, 0, "rail: unmapped prototype .btn\n", 2},
+		{"pair required and unmapped fails", strings.Replace(manifestFor(srv.URL, ""), "fixture='echo {}'\n", "fixture='echo {}'\nrequired=['.btn']\n", 1), protoUnmapped, []string{"--width", "390"}, 1, "rail: unmapped required prototype .btn [default@390]\n", 2},
+		{"absent setting warns only", manifestFor(srv.URL, ""), protoUnmapped, []string{"--width", "390"}, 0, "rail: unmapped prototype .btn\n", 2},
+		{"different data leads and fails", manifestFor(srv.URL, ""), otherData, []string{"--width", "1440"}, 1,
+			"rail: data-mismatch [default@1440] app and prototype share 25% of their words, so they render different data\n" + line, 2},
+		{"summary", manifestFor(srv.URL, ""), differing, []string{"--summary"}, 1,
+			"rail: 2 mismatches, 0 missing, 0 unmapped, 0 unserved, 0 data-mismatch\n  elements: item 2\n  properties: padding-top 2\n", 4},
+		{"summary of a clean pair", manifestFor(srv.URL, ""), matching, []string{"--summary"}, 0,
+			"rail: 0 mismatches, 0 missing, 0 unmapped, 0 unserved, 0 data-mismatch\n", 4},
 		{"state width and pair filter", manifestFor(srv.URL, "[[pair.state]]\nname='open'\nwidth=390\n"), matching, []string{"--pair", "rail"}, 0, "", 6},
 		{"global element compares", globalManifest, matching, []string{"--width", "390"}, 0, "", 2},
 		{"global element absent from page is skipped", globalManifest, missing, []string{"--width", "390"}, 0, "", 2},

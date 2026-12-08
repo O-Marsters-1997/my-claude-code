@@ -24,6 +24,10 @@ see them.
 3. Run `parity direction` from the app repo and keep the `app-behind` and `both` pairs. A `both`
    pair is included because to-app wins.
 4. If nothing remains, say so and stop without filing.
+5. Run `parity check --summary` for those pairs. Any pair with a `data-mismatch` is not ready to
+   ticket from its mismatch lines. List it in the parent as needing a fixture built from the
+   prototype's data (see Like for like in SKILL.md), and quote mismatch lines only from pairs
+   where both sides render the same data.
 
 ## 3. File the parent
 

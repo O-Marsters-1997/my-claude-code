@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/manifest"
 )
@@ -42,6 +43,7 @@ type Snapshot struct {
 	Nodes    map[string]Node // keyed by Element.Name
 	Unmapped []Candidate
 	Unserved []string // /api URLs the fixture had no entry for
+	Text     string   // document.body.innerText: rendered text only
 }
 
 type Mismatch struct {
@@ -60,7 +62,10 @@ type Result struct {
 	UnmappedApp       []string
 	UnmappedPrototype []string
 	Unserved          []string
+	TextShare         float64 // Jaccard index of the two pages' word sets; 1 when both are empty
 }
+
+const TextShareFloor = 0.5
 
 var boxProps = []Property{PropTop, PropLeft, PropWidth, PropHeight}
 
@@ -69,6 +74,7 @@ func Compare(state string, width int, app, prototype Snapshot, known []manifest.
 		UnmappedApp:       selectors(app.Unmapped),
 		UnmappedPrototype: selectors(prototype.Unmapped),
 		Unserved:          slices.Concat(app.Unserved, prototype.Unserved),
+		TextShare:         textShare(app.Text, prototype.Text),
 	}
 	names := map[string]bool{}
 	for n := range app.Nodes {
@@ -115,6 +121,31 @@ func Compare(state string, width int, app, prototype Snapshot, known []manifest.
 		}
 	}
 	return res
+}
+
+func textShare(a, b string) float64 {
+	wa, wb := words(a), words(b)
+	union := len(wa)
+	shared := 0
+	for w := range wb {
+		if wa[w] {
+			shared++
+		} else {
+			union++
+		}
+	}
+	if union == 0 {
+		return 1
+	}
+	return float64(shared) / float64(union)
+}
+
+func words(s string) map[string]bool {
+	out := map[string]bool{}
+	for _, w := range strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+		out[w] = true
+	}
+	return out
 }
 
 func selectors(cs []Candidate) []string {
