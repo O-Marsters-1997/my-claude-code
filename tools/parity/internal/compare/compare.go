@@ -42,6 +42,7 @@ type Snapshot struct {
 	Nodes    map[string]Node // keyed by Element.Name
 	Unmapped []Candidate
 	Unserved []string // /api URLs the fixture had no entry for
+	Text     string   // document.body.innerText: rendered text only
 }
 
 type Mismatch struct {

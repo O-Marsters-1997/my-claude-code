@@ -178,6 +178,31 @@ func TestChromium_Measure(t *testing.T) {
 		}
 	})
 
+	t.Run("first visible match", func(t *testing.T) {
+		file := filepath.Join(t.TempDir(), "p.html")
+		html := `<!doctype html><body style="margin:0">
+<i class="dot" style="display:none"></i><i class="dot" style="display:block;width:6px;height:6px"></i>
+<b class="gone" style="visibility:hidden">g</b><b class="flat" style="display:block;height:0"></b>
+<p>Alpha beta</p><p style="display:none">hidden words</p></body>`
+		if err := os.WriteFile(file, []byte(html), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		got, err := c.Measure(context.Background(), browser.Target{URL: "file://" + file, Width: 800,
+			Selectors: map[string]string{"dot": ".dot", "gone": ".gone", "flat": ".flat"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if dot := got.Nodes["dot"]; !dot.Found || dot.Props[compare.PropHeight] != "6px" {
+			t.Errorf("dot = %+v, want the visible 6px match", dot)
+		}
+		if got.Nodes["gone"].Found || got.Nodes["flat"].Found {
+			t.Errorf("Found gone=%v flat=%v, want false false", got.Nodes["gone"].Found, got.Nodes["flat"].Found)
+		}
+		if got.Text != "Alpha beta" {
+			t.Errorf("Text = %q, want only the rendered text", got.Text)
+		}
+	})
+
 	t.Run("prototype unmapped classes", func(t *testing.T) {
 		file := filepath.Join(t.TempDir(), "p.html")
 		if err := os.WriteFile(file, []byte(page), 0o644); err != nil {

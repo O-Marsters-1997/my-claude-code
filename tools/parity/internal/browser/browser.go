@@ -164,6 +164,7 @@ func measure(page playwright.Page, t Target) (compare.Snapshot, error) {
 			Props map[compare.Property]string
 		}
 		Unmapped []compare.Candidate
+		Text     string
 	}
 	if err := json.Unmarshal([]byte(raw.(string)), &out); err != nil {
 		return snap, fmt.Errorf("parse measurement of %s: %w", t.URL, err)
@@ -172,7 +173,7 @@ func measure(page playwright.Page, t Target) (compare.Snapshot, error) {
 	for name, n := range out.Nodes {
 		snap.Nodes[name] = compare.Node{Found: n.Found, Props: n.Props}
 	}
-	snap.Unmapped = out.Unmapped
+	snap.Unmapped, snap.Text = out.Unmapped, out.Text
 	return snap, nil
 }
 

@@ -39,11 +39,16 @@ async (args) => {
     return fromRGB(d[0], d[1], d[2], d[3] / 255);
   };
 
+  const rendered = (e) => {
+    const r = e.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && e.checkVisibility({ visibilityProperty: true });
+  };
   const matched = new Set();
   const nodes = {};
   for (const [name, sel] of Object.entries(selectors)) {
-    document.querySelectorAll(sel).forEach((e) => matched.add(e));
-    const el = document.querySelector(sel);
+    const all = [...document.querySelectorAll(sel)];
+    all.forEach((e) => matched.add(e));
+    const el = all.find(rendered);
     if (!el) { nodes[name] = { found: false, props: {} }; continue; }
     const box = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
@@ -80,5 +85,5 @@ async (args) => {
       e.classList.forEach((c) => { if (ruled.has(c)) add(`.${c}`, e); });
     });
   }
-  return JSON.stringify({ nodes, unmapped: unmapped.sort((a, b) => (a.selector + "\0" + a.text < b.selector + "\0" + b.text ? -1 : 1)) });
+  return JSON.stringify({ nodes, text: document.body.innerText.trim(), unmapped: unmapped.sort((a, b) => (a.selector + "\0" + a.text < b.selector + "\0" + b.text ? -1 : 1)) });
 }
