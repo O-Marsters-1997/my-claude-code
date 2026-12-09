@@ -6,8 +6,9 @@ description: >
   prototype match", "parity check", "which side changed", "design diff to tickets", "the prototype
   changed", "turn this design change into tickets", "what does the design update need", or after
   changing the app, the prototype or `DESIGN.md`. Subcommands are `/design-sync to-prototype`,
-  `/design-sync to-app`, `/design-sync apply`, and a bare `/design-sync` that reports status and
-  recommends a direction. Not for designing a new screen (do that in Open Design), a feature with
+  `/design-sync to-app`, `/design-sync apply`, `/design-sync loop <pair>` (one pair to a clean
+  check through Command Center, round by round: "parity loop", "reconcile the parity round"), and
+  a bare `/design-sync` that reports status and recommends a direction. Not for designing a new screen (do that in Open Design), a feature with
   no prototype change (use to-tickets) or a single ad-hoc fix (use file-issue).
 ---
 
@@ -28,6 +29,7 @@ side that receives it applies it.
 | `/design-sync to-prototype` | app repo | Files or supersedes the issue that brings the prototype in line with the app |
 | `/design-sync to-app` | either | Files or supersedes the issue that brings the app in line with the prototype |
 | `/design-sync apply` | receiving side | Applies the open issue for the folder it runs in |
+| `/design-sync loop <pair>` | app repo | Files one pair's next round for Command Center, or reconciles the last one: closes it, measures, diagnoses a shortfall and, once the user confirms, files the skills-repo fix and the blocked next round |
 
 The direction files hold the steps. Read the one you need and follow it.
 
@@ -35,6 +37,7 @@ The direction files hold the steps. Read the one you need and follow it.
 - `to-app`: `to-app.md`
 - `apply` in the prototype folder: `apply-prototype.md`
 - `apply` in the app repo: `apply-app.md`
+- `loop`: `loop.md`
 
 `apply` works out which issue to take from the folder it runs in. A folder holding
 `design-sync.toml` is the prototype; an app repo holding `design/manifest.toml` is the app.
