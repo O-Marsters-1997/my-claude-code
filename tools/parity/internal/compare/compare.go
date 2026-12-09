@@ -31,6 +31,7 @@ const (
 
 type Node struct {
 	Found bool
+	Tag   string // lower-case tag name; mapped elements of different tags skip box and display
 	Props map[Property]string
 }
 
@@ -62,7 +63,8 @@ type Result struct {
 	UnmappedApp       []string
 	UnmappedPrototype []string
 	Unserved          []string
-	TextShare         float64 // Jaccard index of the two pages' word sets; 1 when both are empty
+	TagGaps           []string // mapped elements whose tags differ, so box and display went uncompared
+	TextShare         float64  // Jaccard index of the two pages' word sets; 1 when both are empty
 }
 
 const TextShareFloor = 0.5
@@ -90,7 +92,11 @@ func Compare(state string, width int, app, prototype Snapshot, known []manifest.
 			res.Missing = append(res.Missing, name)
 			continue
 		}
-		skipBox := a.Props[PropDisplay] == "inline" || p.Props[PropDisplay] == "inline"
+		sameTag := a.Tag == "" || p.Tag == "" || a.Tag == p.Tag
+		if !sameTag {
+			res.TagGaps = append(res.TagGaps, name)
+		}
+		skipBox := !sameTag || a.Props[PropDisplay] == "inline" || p.Props[PropDisplay] == "inline"
 		props := map[Property]bool{}
 		for k := range a.Props {
 			props[k] = true
@@ -100,6 +106,9 @@ func Compare(state string, width int, app, prototype Snapshot, known []manifest.
 		}
 		for _, prop := range slices.Sorted(maps.Keys(props)) {
 			if skipBox && slices.Contains(boxProps, prop) {
+				continue
+			}
+			if !sameTag && prop == PropDisplay {
 				continue
 			}
 			av, pv := a.Props[prop], p.Props[prop]
