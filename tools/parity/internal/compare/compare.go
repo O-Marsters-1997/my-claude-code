@@ -1,6 +1,7 @@
 package compare
 
 import (
+	"fmt"
 	"maps"
 	"math"
 	"regexp"
@@ -33,6 +34,8 @@ type Node struct {
 	Found bool
 	Tag   string // lower-case tag name; mapped elements of different tags skip box and display
 	Props map[Property]string
+
+	Context string
 }
 
 type Candidate struct {
@@ -41,10 +44,11 @@ type Candidate struct {
 }
 
 type Snapshot struct {
-	Nodes    map[string]Node // keyed by Element.Name
-	Unmapped []Candidate
-	Unserved []string // /api URLs the fixture had no entry for
-	Text     string   // document.body.innerText: rendered text only
+	Nodes     map[string]Node   // first rendered instance, keyed by Element.Name
+	Instances map[string][]Node // every rendered instance in document order; Nodes[name] stands in when absent
+	Unmapped  []Candidate
+	Unserved  []string // /api URLs the fixture had no entry for
+	Text      string   // document.body.innerText: rendered text only
 }
 
 type Mismatch struct {
@@ -79,49 +83,30 @@ func Compare(state string, width int, app, prototype Snapshot, known []manifest.
 		TextShare:         textShare(app.Text, prototype.Text),
 	}
 	names := map[string]bool{}
-	for n := range app.Nodes {
-		names[n] = true
-	}
-	for n := range prototype.Nodes {
-		names[n] = true
+	for _, s := range []Snapshot{app, prototype} {
+		for n := range s.Nodes {
+			names[n] = true
+		}
 	}
 	used := map[int]bool{}
 	for _, name := range slices.Sorted(maps.Keys(names)) {
-		a, p := app.Nodes[name], prototype.Nodes[name]
-		if !a.Found || !p.Found {
+		as, ps := instances(app, name), instances(prototype, name)
+		if len(as) == 0 || len(ps) == 0 {
 			res.Missing = append(res.Missing, name)
 			continue
 		}
-		sameTag := a.Tag == "" || p.Tag == "" || a.Tag == p.Tag
-		if !sameTag {
-			res.TagGaps = append(res.TagGaps, name)
+		contexts := map[string]bool{}
+		for _, n := range slices.Concat(as, ps) {
+			contexts[n.Context] = true
 		}
-		skipBox := !sameTag || a.Props[PropDisplay] == "inline" || p.Props[PropDisplay] == "inline"
-		props := map[Property]bool{}
-		for k := range a.Props {
-			props[k] = true
-		}
-		for k := range p.Props {
-			props[k] = true
-		}
-		for _, prop := range slices.Sorted(maps.Keys(props)) {
-			if skipBox && slices.Contains(boxProps, prop) {
-				continue
+		for _, ctx := range slices.Sorted(maps.Keys(contexts)) {
+			ac, pc := inContext(as, ctx), inContext(ps, ctx)
+			if len(ac) != len(pc) {
+				res.Missing = append(res.Missing, fmt.Sprintf("%s in %q (app %d, prototype %d)", name, ctx, len(ac), len(pc)))
 			}
-			if !sameTag && prop == PropDisplay {
-				continue
+			for i := range min(len(ac), len(pc)) {
+				compareNode(&res, used, name, state, width, ac[i], pc[i], known)
 			}
-			av, pv := a.Props[prop], p.Props[prop]
-			if equal(prop, av, pv) {
-				continue
-			}
-			if i := slices.IndexFunc(known, func(k manifest.KnownDiff) bool {
-				return k.Element == name && k.Property == string(prop) && (k.State == "" || k.State == state) && k.App == av && k.Prototype == pv
-			}); i >= 0 {
-				used[i] = true
-				continue
-			}
-			res.Mismatches = append(res.Mismatches, Mismatch{Element: name, State: state, Width: width, Property: prop, App: av, Prototype: pv})
 		}
 	}
 	for i, k := range known {
@@ -130,6 +115,54 @@ func Compare(state string, width int, app, prototype Snapshot, known []manifest.
 		}
 	}
 	return res
+}
+
+func instances(s Snapshot, name string) []Node {
+	if len(s.Instances[name]) > 0 {
+		return s.Instances[name]
+	}
+	if n := s.Nodes[name]; n.Found {
+		return []Node{n}
+	}
+	return nil
+}
+
+func inContext(ns []Node, ctx string) []Node {
+	return slices.DeleteFunc(slices.Clone(ns), func(n Node) bool { return n.Context != ctx })
+}
+
+func compareNode(res *Result, used map[int]bool, name, state string, width int, a, p Node, known []manifest.KnownDiff) {
+	sameTag := a.Tag == "" || p.Tag == "" || a.Tag == p.Tag
+	if !sameTag {
+		res.TagGaps = append(res.TagGaps, name)
+	}
+	skipBox := !sameTag || a.Props[PropDisplay] == "inline" || p.Props[PropDisplay] == "inline"
+	props := map[Property]bool{}
+	for k := range a.Props {
+		props[k] = true
+	}
+	for k := range p.Props {
+		props[k] = true
+	}
+	for _, prop := range slices.Sorted(maps.Keys(props)) {
+		if skipBox && slices.Contains(boxProps, prop) {
+			continue
+		}
+		if !sameTag && prop == PropDisplay {
+			continue
+		}
+		av, pv := a.Props[prop], p.Props[prop]
+		if equal(prop, av, pv) {
+			continue
+		}
+		if i := slices.IndexFunc(known, func(k manifest.KnownDiff) bool {
+			return k.Element == name && k.Property == string(prop) && (k.State == "" || k.State == state) && k.App == av && k.Prototype == pv
+		}); i >= 0 {
+			used[i] = true
+			continue
+		}
+		res.Mismatches = append(res.Mismatches, Mismatch{Element: name, State: state, Width: width, Property: prop, App: av, Prototype: pv})
+	}
 }
 
 func textShare(a, b string) float64 {

@@ -45,11 +45,14 @@ async (args) => {
   };
   const matched = new Set();
   const nodes = {};
-  for (const [name, sel] of Object.entries(selectors)) {
-    const all = [...document.querySelectorAll(sel)];
-    all.forEach((e) => matched.add(e));
-    const el = all.find(rendered);
-    if (!el) { nodes[name] = { found: false, props: {} }; continue; }
+  const contextOf = (e) => {
+    for (let a = e.parentElement; a; a = a.parentElement) {
+      const hit = Object.entries(selectors).find(([, sel]) => a.matches(sel));
+      if (hit) return hit[0];
+    }
+    return "";
+  };
+  const measureEl = (el) => {
     const box = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
     const out = {
@@ -60,7 +63,14 @@ async (args) => {
       const v = cs.getPropertyValue(cssName[p] ?? p);
       out[p] = colourProps.has(p) ? normColour(v) : v;
     }
-    nodes[name] = { found: true, tag: el.tagName.toLowerCase(), props: out };
+    return { found: true, tag: el.tagName.toLowerCase(), context: contextOf(el), props: out };
+  };
+  const instances = {};
+  for (const [name, sel] of Object.entries(selectors)) {
+    const all = [...document.querySelectorAll(sel)];
+    all.forEach((e) => matched.add(e));
+    instances[name] = all.filter(rendered).map(measureEl);
+    nodes[name] = instances[name][0] ?? { found: false, props: {} };
   }
 
   const unmapped = [];
@@ -85,5 +95,5 @@ async (args) => {
       e.classList.forEach((c) => { if (ruled.has(c)) add(`.${c}`, e); });
     });
   }
-  return JSON.stringify({ nodes, text: document.body.innerText.trim(), unmapped: unmapped.sort((a, b) => (a.selector + "\0" + a.text < b.selector + "\0" + b.text ? -1 : 1)) });
+  return JSON.stringify({ nodes, instances, text: document.body.innerText.trim(), unmapped: unmapped.sort((a, b) => (a.selector + "\0" + a.text < b.selector + "\0" + b.text ? -1 : 1)) });
 }

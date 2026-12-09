@@ -295,6 +295,8 @@ func (r *report) compare(p manifest.Pair, state string, width int, app, proto co
 		}
 		delete(app.Nodes, e.Name)
 		delete(proto.Nodes, e.Name)
+		delete(app.Instances, e.Name)
+		delete(proto.Instances, e.Name)
 		known = slices.DeleteFunc(slices.Clone(known), func(k manifest.KnownDiff) bool { return k.Element == e.Name })
 	}
 	return compare.Compare(state, width, app, proto, known)
