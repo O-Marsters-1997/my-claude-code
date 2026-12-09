@@ -45,12 +45,12 @@ async (args) => {
   };
   const matched = new Set();
   const nodes = {};
-  const contextOf = (e) => {
+  const mappedAncestor = (e) => {
     for (let a = e.parentElement; a; a = a.parentElement) {
       const hit = Object.entries(selectors).find(([, sel]) => a.matches(sel));
-      if (hit) return hit[0];
+      if (hit) return { name: hit[0], el: a };
     }
-    return "";
+    return null;
   };
   const measureEl = (el) => {
     const box = el.getBoundingClientRect();
@@ -63,7 +63,10 @@ async (args) => {
       const v = cs.getPropertyValue(cssName[p] ?? p);
       out[p] = colourProps.has(p) ? normColour(v) : v;
     }
-    return { found: true, tag: el.tagName.toLowerCase(), context: contextOf(el), props: out };
+    const anc = mappedAncestor(el);
+    const ab = anc?.el.getBoundingClientRect();
+    const rel = anc ? { top: box.top - ab.top, left: box.left - ab.left } : null;
+    return { found: true, tag: el.tagName.toLowerCase(), context: anc?.name ?? "", rel, props: out };
   };
   const instances = {};
   for (const [name, sel] of Object.entries(selectors)) {

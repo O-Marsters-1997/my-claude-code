@@ -348,8 +348,12 @@ func (s *pairStats) lines() []string {
 	}
 	out := make([]string, len(s.found))
 	for i, m := range s.found {
-		out[i] = fmt.Sprintf("%s: %s [%s@%d] %s app %s, prototype %s (%s) [c%d]",
-			s.id, m.Element, m.State, m.Width, m.Property, m.App, m.Prototype, m.Source, causeOf[i])
+		tag := fmt.Sprintf("c%d", causeOf[i])
+		if m.Within != "" {
+			tag = "consequence of " + m.Within
+		}
+		out[i] = fmt.Sprintf("%s: %s [%s@%d] %s app %s, prototype %s (%s) [%s]",
+			s.id, m.Element, m.State, m.Width, m.Property, m.App, m.Prototype, m.Source, tag)
 	}
 	return out
 }

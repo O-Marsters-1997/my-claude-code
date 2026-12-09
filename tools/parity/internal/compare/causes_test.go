@@ -8,6 +8,20 @@ import (
 	"github.com/O-Marsters-1997/my-claude-code/tools/parity/internal/compare"
 )
 
+func TestGroup_consequencesAreNotCauses(t *testing.T) {
+	ms := []compare.Mismatch{
+		{Element: "head", State: "default", Width: 1440, Property: compare.PropTop, App: "116px", Prototype: "100px"},
+		{Element: "title", State: "default", Width: 1440, Property: compare.PropTop, App: "130px", Prototype: "100px", Within: "head"},
+		{Element: "sub", State: "default", Width: 1440, Property: compare.PropTop, App: "150px", Prototype: "132px", Within: "head"},
+	}
+	want := []compare.Cause{
+		{Element: "head", Property: compare.PropTop, Delta: "+16px", State: "default", Width: 1440, Earliest: "head", Members: []int{0}},
+	}
+	if diff := cmp.Diff(want, compare.Group(ms, nil)); diff != "" {
+		t.Errorf("Group (-want +got):\n%s", diff)
+	}
+}
+
 func TestGroup(t *testing.T) {
 	m := func(el string, p compare.Property, app, proto, src string) compare.Mismatch {
 		return compare.Mismatch{Element: el, State: "default", Width: 1440, Property: p, App: app, Prototype: proto, Source: src}
