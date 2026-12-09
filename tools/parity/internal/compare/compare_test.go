@@ -66,6 +66,9 @@ func TestCompare_consequenceOfAncestor(t *testing.T) {
 	node := func(top, relTop float64) compare.Node {
 		return compare.Node{Found: true, Context: "head", Rel: &compare.Offset{Top: relTop}, Props: props{compare.PropTop: fmt.Sprintf("%gpx", top)}}
 	}
+	left := func(l, relLeft float64) compare.Node {
+		return compare.Node{Found: true, Context: "head", Rel: &compare.Offset{Left: relLeft}, Props: props{compare.PropLeft: fmt.Sprintf("%gpx", l)}}
+	}
 	bare := func(top string) compare.Node {
 		return compare.Node{Found: true, Props: props{compare.PropTop: top}}
 	}
@@ -77,6 +80,8 @@ func TestCompare_consequenceOfAncestor(t *testing.T) {
 		{"offset inside ancestor matches", node(116, 10), node(100, 10), "head"},
 		{"offset inside ancestor is wrong", node(116, 26), node(100, 10), ""},
 		{"no mapped ancestor", bare("116px"), bare("100px"), ""},
+		{"left offset inside ancestor matches", left(116, 10), left(100, 10), "head"},
+		{"left offset inside ancestor is wrong", left(116, 26), left(100, 10), ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

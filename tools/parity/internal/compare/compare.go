@@ -174,17 +174,19 @@ func within(prop Property, a, p Node) string {
 	if a.Rel == nil || p.Rel == nil {
 		return ""
 	}
+	var da float64
 	switch prop {
 	case PropTop:
-		if math.Abs(a.Rel.Top-p.Rel.Top) <= LengthTolerance {
-			return a.Context
-		}
+		da = a.Rel.Top - p.Rel.Top
 	case PropLeft:
-		if math.Abs(a.Rel.Left-p.Rel.Left) <= LengthTolerance {
-			return a.Context
-		}
+		da = a.Rel.Left - p.Rel.Left
+	default:
+		return ""
 	}
-	return ""
+	if math.Abs(da) > LengthTolerance {
+		return ""
+	}
+	return a.Context
 }
 
 func textShare(a, b string) float64 {
