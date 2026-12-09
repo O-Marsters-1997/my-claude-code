@@ -159,21 +159,15 @@ func measure(page playwright.Page, t Target) (compare.Snapshot, error) {
 		return snap, fmt.Errorf("measure %s: %w", t.URL, err)
 	}
 	var out struct {
-		Nodes map[string]struct {
-			Found bool
-			Tag   string
-			Props map[compare.Property]string
-		}
-		Unmapped []compare.Candidate
-		Text     string
+		Nodes     map[string]compare.Node
+		Instances map[string][]compare.Node
+		Unmapped  []compare.Candidate
+		Text      string
 	}
 	if err := json.Unmarshal([]byte(raw.(string)), &out); err != nil {
 		return snap, fmt.Errorf("parse measurement of %s: %w", t.URL, err)
 	}
-	snap.Nodes = make(map[string]compare.Node, len(out.Nodes))
-	for name, n := range out.Nodes {
-		snap.Nodes[name] = compare.Node{Found: n.Found, Tag: n.Tag, Props: n.Props}
-	}
+	snap.Nodes, snap.Instances = out.Nodes, out.Instances
 	snap.Unmapped, snap.Text = out.Unmapped, out.Text
 	return snap, nil
 }
