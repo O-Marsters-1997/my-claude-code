@@ -166,7 +166,9 @@ Then:
    names a URL the app fetched. That list is the set of keys to write.
 2. Copy `prototype-loader.ts` (beside this skill) to `design/fixtures/prototype.ts`, list the
    prototype's data files in it, and import `loadPrototype()` wherever you need the data. It runs
-   the files in `node:vm` and returns `window`.
+   the files in `node:vm` and returns `window`. It reads them from `design/prototype/`, so change
+   `root` if the prototype lives elsewhere, and each file may only assign to `window.*`: the
+   sandbox has no `document` or other browser globals.
 3. Write one module per route (`design/fixtures/<route>.ts`) that maps the prototype's data to the
    app's wire type, ending `satisfies <WireType>`, and type-check it. Build the shared chrome (rail,
    palette, keymap) once in `chrome.ts` and reuse it in every route.
