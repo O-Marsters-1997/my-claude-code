@@ -250,3 +250,36 @@ func TestIssueListingFailureIsReturned(t *testing.T) {
 		t.Errorf("Run() = %v, want errBoom", err)
 	}
 }
+
+func TestAcceptanceCheckGatesClose(t *testing.T) {
+	const ticket = "## Acceptance criteria\n\nAcceptance check: `parity check --pair home`\n\n## Blocked by\n\n- None\n"
+	tests := []struct {
+		name, prBody, wantStatus, wantLog string
+	}{
+		{"green", "Closes #1\n\nAcceptance check: `parity check --pair home` exit 0\n", "done/closed", "closed #1"},
+		{"red", "Closes #1\n\nAcceptance check: `parity check --pair home` exit 1\n", "in-review/open", "unverified #1"},
+		{"missing", "Closes #1\n", "in-review/open", "unverified #1"},
+		{"other command green", "Closes #1\n\nAcceptance check: `parity check --pair session` exit 0\n", "in-review/open", "unverified #1"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ticket1 := issue(1, "in-review", "")
+			ticket1.Body = ticket
+			f := &fakeGH{
+				issues: []gh.Issue{ticket1, issue(2, "backlog", "#1")},
+				prs:    []gh.PR{pr(11, "MERGED", "issue-1/home", tt.prBody)},
+			}
+			res := run(t, f)
+
+			if got := f.status(1); got != tt.wantStatus {
+				t.Errorf("status(#1) = %q, want %q", got, tt.wantStatus)
+			}
+			if !strings.Contains(res.log, tt.wantLog) {
+				t.Errorf("log lacks %q:\n%s", tt.wantLog, res.log)
+			}
+			if tt.wantStatus != "done/closed" && f.status(2) != "backlog/open" {
+				t.Errorf("status(#2) = %q, want backlog/open while #1 is unverified", f.status(2))
+			}
+		})
+	}
+}

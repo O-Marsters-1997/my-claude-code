@@ -12,6 +12,21 @@ The batch is every ready ticket for the feature label:
 gh issue list --state open --label "<label>" --label "status:ready" --json number,title,body
 ```
 
+First, split or sequence any ticket that mixes kinds of work, even when `state.md` exists. One
+measured route PR cannot go green while it waits on drift that belongs to no ticket, so:
+
+- **Shared components plus a route.** A ticket that changes a component, token or page shell other
+  routes also use, and also a route, is split: file the shared part as its own ticket with
+  `file-issue` (same label, `status:ready`), add `- Blocked by #<shared>` to the route ticket and
+  move it to `status:backlog`.
+- **Wire plus layout.** A ticket that both wires data and changes layout is split the same way;
+  the layout ticket is blocked by the wiring one.
+- **A ready shared-component ticket and a route ticket whose acceptance check measures that
+  component.** The route ticket gets `- Blocked by #<shared>` and goes back to `status:backlog`.
+
+Report each split and each hold. `fleet reconcile` promotes the held tickets once their blocker
+closes.
+
 If `<scratchpad>/fleet/state.md` exists and its label matches, reconcile already chose each
 ticket's base and worked example. Take those as given and skip to step 2, keeping only the
 inline check below. A `state.md` for a different label is stale; ignore it.
@@ -120,7 +135,8 @@ Regen: <the repo's `Fleet` section in CLAUDE.md: generated paths and command, or
 Size: <xs|s|unsized, from the ticket's size:* label>
 Scratch dir: <scratchpad>/fleet/<N>/ (write every flag, log and temp file here, never /tmp)
 
-Done means: the review passes /implement requires for this size run, findings applied, committed
+Done means: the ticket's `Acceptance check:` command, if it names one, exited 0 on the final branch,
+the review passes /implement requires for this size run, findings applied, committed
 on the branch, draft PR open with `gh pr create --draft --base <Base>` (never `main`), result written.
 On a conflict in a Regen path, take either side, run the Regen command and commit; never hand-merge it.
 Skipping a required review pass is not allowed; return `blocked` instead.

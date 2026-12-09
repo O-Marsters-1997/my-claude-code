@@ -21,7 +21,10 @@ type Input struct {
 	StatePath string
 }
 
-var closesRef = regexp.MustCompile(`(?i)\bcloses?\s+#(\d+)`)
+var (
+	closesRef     = regexp.MustCompile(`(?i)\bcloses?\s+#(\d+)`)
+	acceptanceRef = regexp.MustCompile("(?m)^Acceptance check: `([^`]+)`")
+)
 
 func Run(ctx context.Context, d deps.Deps, in Input) error {
 	tip := "feat/" + strings.TrimPrefix(in.Label, "project:")
@@ -76,6 +79,10 @@ func (b *board) closeMerged() ([]string, error) {
 		matched := b.prsFor(issue.Number)
 		switch outcome := outcomeOf(matched); outcome {
 		case "merged":
+			if !accepted(issue.Body, matched) {
+				fmt.Fprintf(b.d.Log, "unverified #%d\n", issue.Number)
+				continue
+			}
 			if err := b.d.GH.MoveStatus(b.ctx, issue.Number, statusPrefix+status, statusPrefix+"done"); err != nil {
 				return nil, fmt.Errorf("move #%d to done: %w", issue.Number, err)
 			}
@@ -206,6 +213,20 @@ func (b *board) prsFor(number int) []gh.PR {
 func closes(body string, number int) bool {
 	for _, m := range closesRef.FindAllStringSubmatch(body, -1) {
 		if n, _ := strconv.Atoi(m[1]); n == number {
+			return true
+		}
+	}
+	return false
+}
+
+func accepted(ticketBody string, prs []gh.PR) bool {
+	m := acceptanceRef.FindStringSubmatch(ticketBody)
+	if m == nil {
+		return true
+	}
+	green := regexp.MustCompile("(?m)^Acceptance check: `" + regexp.QuoteMeta(m[1]) + "` exit 0\\s*$")
+	for _, pr := range prs {
+		if pr.State == "MERGED" && green.MatchString(pr.Body) {
 			return true
 		}
 	}

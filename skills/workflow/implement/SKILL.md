@@ -103,6 +103,32 @@ checkout: other sessions may share it, and moving its HEAD changes files under t
 
 Commit your work to the current branch.
 
+A run can be cut off at its turn limit with no chance to report, so leave its trail as you go.
+Write the report file (fleet) with a `blocked` result naming the step you are on as soon as the
+worktree exists, and keep it current. Push and open the draft PR at the first commit, not the last.
+Once three-quarters of your turn budget is spent (turn 60 of the `implementation` agent's 80),
+start no new work: commit, push, update the draft PR and the report with what is left, and return
+`blocked`.
+
+A ticket's measured acceptance check is a command its acceptance criteria require to exit 0
+(`parity check --pair <id>` exits 0). The ticket names it on a line of its own:
+
+```
+Acceptance check: `<command>`
+```
+
+Run it last, on the final branch. Paste its output into the PR body with this line, `<code>`
+being the exit code it actually returned:
+
+```
+Acceptance check: `<command>` exit <code>
+```
+
+`fleet reconcile` closes the ticket only when a merged PR's body carries that line with `exit 0`.
+Return `done` only when it exited 0. Anything else, including a check you could not run, is
+`blocked` with the partial work pushed on a draft PR and the remaining failures in the report and
+the PR body. A count lower than before is still red.
+
 When the diff touches UI files (templates, components, styles) and `design/manifest.toml` exists,
 run `parity direction` before finishing. If any pair is `prototype-behind`, print one line
 suggesting `/design-sync to-prototype`. Otherwise do nothing: run no `parity` and print nothing. Never file an issue for it.
