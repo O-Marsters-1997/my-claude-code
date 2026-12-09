@@ -166,10 +166,7 @@ func MeasureDefault(ctx context.Context, o Options) (app, proto compare.Snapshot
 			return app, proto, fmt.Errorf("pair %q: %w", p.ID, err)
 		}
 	}
-	appSel, protoSel := map[string]string{}, map[string]string{}
-	for _, e := range p.Elements {
-		appSel[e.Name], protoSel[e.Name] = e.App, e.Prototype
-	}
+	appSel, protoSel := selectors(p.Elements)
 	w := o.Manifest.Parity.Widths[0]
 	app, err = o.Measurer.Measure(ctx, browser.Target{
 		URL: strings.TrimRight(appURL, "/") + p.Route, Width: w, Fixture: fx, Selectors: appSel, App: true,
@@ -207,10 +204,7 @@ func (r *report) pair(ctx context.Context, p manifest.Pair, appURL string, fx fi
 	r.cur = &pairStats{id: p.ID, elements: map[string]int{}, props: map[string]int{}}
 	r.pairs = append(r.pairs, r.cur)
 	settings := r.o.Manifest.Parity
-	appSel, protoSel := map[string]string{}, map[string]string{}
-	for _, e := range p.Elements {
-		appSel[e.Name], protoSel[e.Name] = e.App, e.Prototype
-	}
+	appSel, protoSel := selectors(p.Elements)
 	protoPage := "file://" + filepath.Join(r.o.Root, settings.Prototype, p.Prototype)
 	appPage := strings.TrimRight(appURL, "/") + p.Route
 
@@ -269,6 +263,22 @@ func (r *report) pair(ctx context.Context, p manifest.Pair, appURL string, fx fi
 		}
 	}
 	return nil
+}
+
+func selectors(elements []manifest.Element) (app, proto map[string]string) {
+	app, proto = map[string]string{}, map[string]string{}
+	for _, e := range elements {
+		app[e.Name], proto[e.Name] = e.App, e.Prototype
+	}
+	for _, e := range elements {
+		parent := slices.IndexFunc(elements, func(x manifest.Element) bool { return e.Parent != "" && x.Name == e.Parent })
+		if parent < 0 {
+			continue
+		}
+		app[e.Parent] += ":not(" + strings.TrimPrefix(e.App, elements[parent].App) + ")"
+		proto[e.Parent] += ":not(" + strings.TrimPrefix(e.Prototype, elements[parent].Prototype) + ")"
+	}
+	return app, proto
 }
 
 func (r *report) compare(p manifest.Pair, state string, width int, app, proto compare.Snapshot) compare.Result {

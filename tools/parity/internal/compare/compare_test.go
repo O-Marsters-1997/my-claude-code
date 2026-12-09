@@ -91,3 +91,16 @@ func TestCompare_textShare(t *testing.T) {
 		})
 	}
 }
+
+func TestCompare_differentTagsSkipBoxAndDisplay(t *testing.T) {
+	node := func(tag string, p props) compare.Snapshot {
+		return compare.Snapshot{Nodes: map[string]compare.Node{"x": {Found: true, Tag: tag, Props: p}}}
+	}
+	app := node("div", props{compare.PropWidth: "10px", compare.PropDisplay: "flex", compare.PropColor: "red"})
+	prot := node("table", props{compare.PropWidth: "90px", compare.PropDisplay: "table", compare.PropColor: "blue"})
+	got := compare.Compare("s", 1440, app, prot, nil)
+	want := []compare.Mismatch{{Element: "x", State: "s", Width: 1440, Property: compare.PropColor, App: "red", Prototype: "blue"}}
+	if diff := cmp.Diff(want, got.Mismatches); diff != "" {
+		t.Errorf("mismatches (-want +got):\n%s", diff)
+	}
+}

@@ -161,6 +161,7 @@ func measure(page playwright.Page, t Target) (compare.Snapshot, error) {
 	var out struct {
 		Nodes map[string]struct {
 			Found bool
+			Tag   string
 			Props map[compare.Property]string
 		}
 		Unmapped []compare.Candidate
@@ -171,7 +172,7 @@ func measure(page playwright.Page, t Target) (compare.Snapshot, error) {
 	}
 	snap.Nodes = make(map[string]compare.Node, len(out.Nodes))
 	for name, n := range out.Nodes {
-		snap.Nodes[name] = compare.Node{Found: n.Found, Props: n.Props}
+		snap.Nodes[name] = compare.Node{Found: n.Found, Tag: n.Tag, Props: n.Props}
 	}
 	snap.Unmapped, snap.Text = out.Unmapped, out.Text
 	return snap, nil

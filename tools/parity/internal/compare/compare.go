@@ -31,6 +31,7 @@ const (
 
 type Node struct {
 	Found bool
+	Tag   string // lower-case tag name; mapped elements of different tags skip box and display
 	Props map[Property]string
 }
 
@@ -90,7 +91,8 @@ func Compare(state string, width int, app, prototype Snapshot, known []manifest.
 			res.Missing = append(res.Missing, name)
 			continue
 		}
-		skipBox := a.Props[PropDisplay] == "inline" || p.Props[PropDisplay] == "inline"
+		sameTag := a.Tag == "" || p.Tag == "" || a.Tag == p.Tag
+		skipBox := !sameTag || a.Props[PropDisplay] == "inline" || p.Props[PropDisplay] == "inline"
 		props := map[Property]bool{}
 		for k := range a.Props {
 			props[k] = true
@@ -99,7 +101,7 @@ func Compare(state string, width int, app, prototype Snapshot, known []manifest.
 			props[k] = true
 		}
 		for _, prop := range slices.Sorted(maps.Keys(props)) {
-			if skipBox && slices.Contains(boxProps, prop) {
+			if skipBox && slices.Contains(boxProps, prop) || !sameTag && prop == PropDisplay {
 				continue
 			}
 			av, pv := a.Props[prop], p.Props[prop]

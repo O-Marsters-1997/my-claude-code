@@ -60,7 +60,7 @@ async (args) => {
       const v = cs.getPropertyValue(cssName[p] ?? p);
       out[p] = colourProps.has(p) ? normColour(v) : v;
     }
-    nodes[name] = { found: true, props: out };
+    nodes[name] = { found: true, tag: el.tagName.toLowerCase(), props: out };
   }
 
   const unmapped = [];
