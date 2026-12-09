@@ -252,7 +252,7 @@ func TestIssueListingFailureIsReturned(t *testing.T) {
 }
 
 func TestAcceptanceCheckGatesClose(t *testing.T) {
-	const ticketBody = "## Acceptance criteria\n\nAcceptance check: `parity check --pair home`\n\n## Blocked by\n\n- None\n"
+	const homeCheck = "## Acceptance criteria\n\nAcceptance check: `parity check --pair home`\n\n## Blocked by\n\n- None\n"
 	tests := []struct {
 		name, ticketBody, prBody, wantStatus, wantDependent, wantLog string
 	}{
@@ -274,6 +274,7 @@ func TestAcceptanceCheckGatesClose(t *testing.T) {
 		},
 		{
 			name:          "green with trailing note",
+			ticketBody:    homeCheck,
 			prBody:        "Closes #1\n\n- Acceptance check: `parity check --pair home` exit 0 (was 245)\n",
 			wantStatus:    "done/closed",
 			wantDependent: "ready/open",
@@ -289,6 +290,7 @@ func TestAcceptanceCheckGatesClose(t *testing.T) {
 		},
 		{
 			name:          "exit 01 is not green",
+			ticketBody:    homeCheck,
 			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair home` exit 01\n",
 			wantStatus:    "in-review/open",
 			wantDependent: "backlog/open",
@@ -296,6 +298,7 @@ func TestAcceptanceCheckGatesClose(t *testing.T) {
 		},
 		{
 			name:          "green",
+			ticketBody:    homeCheck,
 			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair home` exit 0\n",
 			wantStatus:    "done/closed",
 			wantDependent: "ready/open",
@@ -303,6 +306,7 @@ func TestAcceptanceCheckGatesClose(t *testing.T) {
 		},
 		{
 			name:          "red",
+			ticketBody:    homeCheck,
 			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair home` exit 1\n",
 			wantStatus:    "in-review/open",
 			wantDependent: "backlog/open",
@@ -310,6 +314,7 @@ func TestAcceptanceCheckGatesClose(t *testing.T) {
 		},
 		{
 			name:          "missing",
+			ticketBody:    homeCheck,
 			prBody:        "Closes #1\n",
 			wantStatus:    "in-review/open",
 			wantDependent: "backlog/open",
@@ -317,7 +322,56 @@ func TestAcceptanceCheckGatesClose(t *testing.T) {
 		},
 		{
 			name:          "other command green",
+			ticketBody:    homeCheck,
 			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair session` exit 0\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "exit 0 inside a red report",
+			ticketBody:    homeCheck,
+			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair home` exit 0 expected, got exit 1\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "unchecked to-do",
+			ticketBody:    homeCheck,
+			prBody:        "Closes #1\n\n- [ ] Acceptance check: `parity check --pair home` exit 0\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "quoted line",
+			ticketBody:    homeCheck,
+			prBody:        "Closes #1\n\n> Acceptance check: `parity check --pair home` exit 0\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "prose mention",
+			ticketBody:    homeCheck,
+			prBody:        "Closes #1\n\nThis needs Acceptance check: `parity check --pair home` exit 0 before merge\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "exit 0.5",
+			ticketBody:    homeCheck,
+			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair home` exit 0.5\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "lowercase, colon outside bold, red",
+			ticketBody:    "**acceptance check**: `parity check --pair home`\n",
+			prBody:        "Closes #1\n",
 			wantStatus:    "in-review/open",
 			wantDependent: "backlog/open",
 			wantLog:       "unverified #1",
@@ -326,10 +380,7 @@ func TestAcceptanceCheckGatesClose(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			gated := issue(1, "in-review", "")
-			gated.Body = ticketBody
-			if tt.ticketBody != "" {
-				gated.Body = tt.ticketBody
-			}
+			gated.Body = tt.ticketBody
 			f := &fakeGH{
 				issues: []gh.Issue{gated, issue(2, "backlog", "#1")},
 				prs:    []gh.PR{pr(11, "MERGED", "issue-1/home", tt.prBody)},
