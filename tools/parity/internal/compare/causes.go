@@ -109,12 +109,16 @@ func newCause(ms []Mismatch, order []string, members []int, offset bool) Cause {
 			c.Earliest = ms[i].Element
 		}
 	}
-	d0, ok := delta(first)
-	if !ok {
-		return c
+	d0 := math.Inf(1)
+	for _, i := range members {
+		d, ok := delta(ms[i])
+		if !ok {
+			return c
+		}
+		d0 = min(d0, d)
 	}
 	for _, i := range members {
-		if d, ok := delta(ms[i]); !ok || math.Abs(d-d0) > LengthTolerance {
+		if d, _ := delta(ms[i]); d-d0 > LengthTolerance {
 			return c
 		}
 	}
