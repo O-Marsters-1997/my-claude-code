@@ -141,7 +141,7 @@ on the branch, draft PR open with `gh pr create --draft --base <Base>` (never `m
 On a conflict in a Regen path, take either side, run the Regen command and commit; never hand-merge it.
 Commit and push your first edit that passes the type check or its test, or at tool call 30 if none
 has, as `wip:` even with the acceptance check still red. Open the draft PR then; it must exist before
-call 60. Write the report with a `blocked` result at call 1.
+call 60. Write the report with a `blocked` result as soon as the worktree exists.
 Skipping a required review pass is not allowed; return `blocked` instead.
 Read with Read and Grep on absolute paths. Don't chain `cd … && cat; grep; …` across a sibling
 worktree: the auto-mode classifier has denied such chains as destructive. If a command is denied,

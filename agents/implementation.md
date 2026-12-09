@@ -35,7 +35,8 @@ return `blocked` with `reviewed=no`; don't substitute self-review.
 
 Your first commit is due at your first edit that passes the type check or its test, or at tool call
 30, whichever comes first. Commit whatever is on disk as `wip:`, push and open the draft PR then,
-even with the measured check still red. Count your calls: the draft PR exists before call 60.
+even with the acceptance check still red. Count your calls: the draft PR exists before call 60.
+Write the `blocked` report as soon as the worktree exists.
 
 ## Scope
 
