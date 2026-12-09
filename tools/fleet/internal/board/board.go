@@ -229,8 +229,8 @@ func accepted(ticketBody string, prs []gh.PR) bool {
 }
 
 func green(command string, prs []gh.PR) bool {
-	passed := regexp.MustCompile("(?im)^(?:[-*] )?\\**Acceptance check\\**:\\**\\s*`" +
-		regexp.QuoteMeta(command) + "` exit 0(?: \\([^)]*\\))?\\s*$")
+	passed := regexp.MustCompile("(?im)^(?:[-*] )?\\**Acceptance check\\**:\\**[ \\t]*`" +
+		regexp.QuoteMeta(command) + "` exit 0[ \\t\\r]*$")
 	for _, pr := range prs {
 		if pr.State == "MERGED" && passed.MatchString(pr.Body) {
 			return true
