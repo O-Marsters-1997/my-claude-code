@@ -252,33 +252,97 @@ func TestIssueListingFailureIsReturned(t *testing.T) {
 }
 
 func TestAcceptanceCheckGatesClose(t *testing.T) {
-	const ticket = "## Acceptance criteria\n\nAcceptance check: `parity check --pair home`\n\n## Blocked by\n\n- None\n"
+	const ticketBody = "## Acceptance criteria\n\nAcceptance check: `parity check --pair home`\n\n## Blocked by\n\n- None\n"
 	tests := []struct {
-		name, prBody, wantStatus, wantLog string
+		name, ticketBody, prBody, wantStatus, wantDependent, wantLog string
 	}{
-		{"green", "Closes #1\n\nAcceptance check: `parity check --pair home` exit 0\n", "done/closed", "closed #1"},
-		{"red", "Closes #1\n\nAcceptance check: `parity check --pair home` exit 1\n", "in-review/open", "unverified #1"},
-		{"missing", "Closes #1\n", "in-review/open", "unverified #1"},
-		{"other command green", "Closes #1\n\nAcceptance check: `parity check --pair session` exit 0\n", "in-review/open", "unverified #1"},
+		{
+			name:          "no check named",
+			ticketBody:    "## Blocked by\n\n- None\n",
+			prBody:        "Closes #1\n",
+			wantStatus:    "done/closed",
+			wantDependent: "ready/open",
+			wantLog:       "closed #1",
+		},
+		{
+			name:          "check as a bold list item, red",
+			ticketBody:    "- [ ] **Acceptance check:** `parity check --pair home`\n",
+			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair home` exit 2\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "green with trailing note",
+			prBody:        "Closes #1\n\n- Acceptance check: `parity check --pair home` exit 0 (was 245)\n",
+			wantStatus:    "done/closed",
+			wantDependent: "ready/open",
+			wantLog:       "closed #1",
+		},
+		{
+			name:          "one of two checks red",
+			ticketBody:    "Acceptance check: `parity check --pair home`\nAcceptance check: `just test`\n",
+			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair home` exit 0\nAcceptance check: `just test` exit 1\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "exit 01 is not green",
+			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair home` exit 01\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "green",
+			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair home` exit 0\n",
+			wantStatus:    "done/closed",
+			wantDependent: "ready/open",
+			wantLog:       "closed #1",
+		},
+		{
+			name:          "red",
+			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair home` exit 1\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "missing",
+			prBody:        "Closes #1\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "other command green",
+			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair session` exit 0\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ticket1 := issue(1, "in-review", "")
-			ticket1.Body = ticket
+			gated := issue(1, "in-review", "")
+			gated.Body = ticketBody
+			if tt.ticketBody != "" {
+				gated.Body = tt.ticketBody
+			}
 			f := &fakeGH{
-				issues: []gh.Issue{ticket1, issue(2, "backlog", "#1")},
+				issues: []gh.Issue{gated, issue(2, "backlog", "#1")},
 				prs:    []gh.PR{pr(11, "MERGED", "issue-1/home", tt.prBody)},
 			}
 			res := run(t, f)
 
-			if got := f.status(1); got != tt.wantStatus {
-				t.Errorf("status(#1) = %q, want %q", got, tt.wantStatus)
+			got := []string{f.status(1), f.status(2)}
+			want := []string{tt.wantStatus, tt.wantDependent}
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("statuses (-want +got):\n%s", diff)
 			}
 			if !strings.Contains(res.log, tt.wantLog) {
 				t.Errorf("log lacks %q:\n%s", tt.wantLog, res.log)
-			}
-			if tt.wantStatus != "done/closed" && f.status(2) != "backlog/open" {
-				t.Errorf("status(#2) = %q, want backlog/open while #1 is unverified", f.status(2))
 			}
 		})
 	}

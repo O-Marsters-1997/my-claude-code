@@ -23,7 +23,7 @@ type Input struct {
 
 var (
 	closesRef     = regexp.MustCompile(`(?i)\bcloses?\s+#(\d+)`)
-	acceptanceRef = regexp.MustCompile("(?m)^Acceptance check: `([^`]+)`")
+	acceptanceRef = regexp.MustCompile("Acceptance check:\\**\\s*`([^`]+)`")
 )
 
 func Run(ctx context.Context, d deps.Deps, in Input) error {
@@ -220,13 +220,18 @@ func closes(body string, number int) bool {
 }
 
 func accepted(ticketBody string, prs []gh.PR) bool {
-	m := acceptanceRef.FindStringSubmatch(ticketBody)
-	if m == nil {
-		return true
+	for _, m := range acceptanceRef.FindAllStringSubmatch(ticketBody, -1) {
+		if !green(m[1], prs) {
+			return false
+		}
 	}
-	green := regexp.MustCompile("(?m)^Acceptance check: `" + regexp.QuoteMeta(m[1]) + "` exit 0\\s*$")
+	return true
+}
+
+func green(command string, prs []gh.PR) bool {
+	passed := regexp.MustCompile("Acceptance check:\\**\\s*`" + regexp.QuoteMeta(command) + "` exit 0\\b")
 	for _, pr := range prs {
-		if pr.State == "MERGED" && green.MatchString(pr.Body) {
+		if pr.State == "MERGED" && passed.MatchString(pr.Body) {
 			return true
 		}
 	}
