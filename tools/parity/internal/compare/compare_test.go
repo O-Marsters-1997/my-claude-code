@@ -103,4 +103,7 @@ func TestCompare_differentTagsSkipBoxAndDisplay(t *testing.T) {
 	if diff := cmp.Diff(want, got.Mismatches); diff != "" {
 		t.Errorf("mismatches (-want +got):\n%s", diff)
 	}
+	if diff := cmp.Diff([]string{"x"}, got.TagGaps); diff != "" {
+		t.Errorf("TagGaps (-want +got):\n%s", diff)
+	}
 }

@@ -243,6 +243,9 @@ func (r *report) pair(ctx context.Context, p manifest.Pair, appURL string, fx fi
 		for _, u := range res.Unserved {
 			r.warn(true, &r.cur.unserved, "unserved %s %s", u, where)
 		}
+		for _, name := range res.TagGaps {
+			r.warn(false, &r.cur.unmapped, "tag gap %s: app and prototype tags differ, so box and display were not compared", name)
+		}
 		for _, u := range res.UnmappedApp {
 			r.warn(false, &r.cur.unmapped, "unmapped app %s", u)
 		}
@@ -271,7 +274,10 @@ func selectors(elements []manifest.Element) (app, proto map[string]string) {
 		app[e.Name], proto[e.Name] = e.App, e.Prototype
 	}
 	for _, e := range elements {
-		parent := slices.IndexFunc(elements, func(x manifest.Element) bool { return e.Parent != "" && x.Name == e.Parent })
+		if e.Parent == "" {
+			continue
+		}
+		parent := slices.IndexFunc(elements, func(x manifest.Element) bool { return x.Name == e.Parent })
 		if parent < 0 {
 			continue
 		}
