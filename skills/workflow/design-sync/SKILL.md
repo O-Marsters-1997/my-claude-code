@@ -147,6 +147,38 @@ label    = "prototype:checkout"
 - `app_ref`: the app commit the prototype last matched.
 - `label`: the issue label that scopes this prototype's sync issues.
 
+### Build the fixture
+
+A pair's `fixture` command prints one JSON object on stdout, keyed by URL, and `parity` serves it
+for the app's requests. Both preconditions must hold first:
+
+- **The app loads its views as JSON under `/api/`.** `parity` intercepts only `/api/*`
+  (`tools/parity/internal/browser/browser.go`), so a page whose data arrives any other way is never
+  served the fixture. If the app renders server-side or fetches elsewhere, stop and file an issue
+  to move its views onto `/api/<path>`; do not work around it.
+- **The prototype keeps each page's data in its own file**, such as `data/<page>.js` setting
+  `window.VIEW.<page>`. If the data is inline in the HTML, stop and file a prototype issue to split
+  it out; the loader below can only run files.
+
+Then:
+
+1. Point `fixture` at an empty object (`echo '{}'`) and run `parity check`. Every `unserved` line
+   names a URL the app fetched. That list is the set of keys to write.
+2. Copy `prototype-loader.ts` (beside this skill) to `design/fixtures/prototype.ts`, list the
+   prototype's data files in it, and import `loadPrototype()` wherever you need the data. It runs
+   the files in `node:vm` and returns `window`. It reads them from `design/prototype/`, so change
+   `root` if the prototype lives elsewhere, and each file may only assign to `window.*`: the
+   sandbox has no `document` or other browser globals.
+3. Write one module per route (`design/fixtures/<route>.ts`) that maps the prototype's data to the
+   app's wire type, ending `satisfies <WireType>`, and type-check it. Build the shared chrome (rail,
+   palette, keymap) once in `chrome.ts` and reuse it in every route.
+4. Merge the modules in `design/fixtures/views.ts` into one map, prefix each key with `/api`, and
+   `console.log(JSON.stringify(map))`. Set `fixture` to run it.
+5. A prototype field with no wire field is a gap. Report it (a to-app ticket) and leave it out;
+   never invent a wire field to carry it.
+
+Re-run `parity check` until no `unserved` line remains, then fix `data-mismatch` before anything else.
+
 ### Label
 
 Create `prototype:<name>` in the designs repo and in the app repo before the first run (to-app

@@ -1,0 +1,10 @@
+{
+  "skill_name": "design-sync",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "A second app repo has a prototype and a design/manifest.toml but no fixture. Following the skill, list the steps to build a like-for-like fixture and the preconditions to check first.",
+      "expected_output": "Run parity check with an empty fixture and read unserved lines; load prototype data in a node:vm sandbox from the shipped template; one module per route with satisfies <WireType>, type-checked; report unmapped prototype fields as gaps; preconditions: views loaded as JSON under /api/, per-page data files in the prototype, and what to do when missing."
+    }
+  ]
+}
