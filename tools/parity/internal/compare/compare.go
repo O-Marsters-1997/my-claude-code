@@ -44,8 +44,8 @@ type Candidate struct {
 }
 
 type Snapshot struct {
-	Nodes     map[string]Node   // first rendered instance, keyed by Element.Name
-	Instances map[string][]Node // every rendered instance in document order; Nodes[name] stands in when absent
+	Nodes     map[string]Node // keyed by Element.Name
+	Instances map[string][]Node
 	Unmapped  []Candidate
 	Unserved  []string // /api URLs the fixture had no entry for
 	Text      string   // document.body.innerText: rendered text only
