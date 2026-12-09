@@ -36,7 +36,10 @@ type Node struct {
 	Props map[Property]string
 
 	Context string
+	Rel     *Offset // nil without a mapped ancestor
 }
+
+type Offset struct{ Top, Left float64 }
 
 type Candidate struct {
 	Selector string // [data-component=…] on the app side, .<class> on the prototype side
@@ -59,6 +62,7 @@ type Mismatch struct {
 	App       string
 	Prototype string
 	Source    string
+	Within    string // mapped ancestor whose shift explains a top or left mismatch
 }
 
 type Result struct {
@@ -162,8 +166,25 @@ func compareNode(res *Result, used map[int]bool, name, state string, width int, 
 			used[i] = true
 			continue
 		}
-		res.Mismatches = append(res.Mismatches, Mismatch{Element: name, State: state, Width: width, Property: prop, App: av, Prototype: pv})
+		res.Mismatches = append(res.Mismatches, Mismatch{Element: name, State: state, Width: width, Property: prop, App: av, Prototype: pv, Within: within(prop, a, p)})
 	}
+}
+
+func within(prop Property, a, p Node) string {
+	if a.Rel == nil || p.Rel == nil {
+		return ""
+	}
+	switch prop {
+	case PropTop:
+		if math.Abs(a.Rel.Top-p.Rel.Top) <= LengthTolerance {
+			return a.Context
+		}
+	case PropLeft:
+		if math.Abs(a.Rel.Left-p.Rel.Left) <= LengthTolerance {
+			return a.Context
+		}
+	}
+	return ""
 }
 
 func textShare(a, b string) float64 {

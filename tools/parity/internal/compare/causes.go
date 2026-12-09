@@ -30,7 +30,7 @@ func Group(ms []Mismatch, order []string) []Cause {
 	}
 	cells := map[cell][]int{}
 	for i, m := range ms {
-		if _, ok := delta(m); ok && (m.Property == PropTop || m.Property == PropLeft) {
+		if _, ok := delta(m); ok && m.Within == "" && (m.Property == PropTop || m.Property == PropLeft) {
 			c := cell{m.Property, m.State, m.Width}
 			cells[c] = append(cells[c], i)
 		}
@@ -72,7 +72,7 @@ func Group(ms []Mismatch, order []string) []Cause {
 	}
 	rules := map[rule][]int{}
 	for i, m := range ms {
-		if taken[i] {
+		if taken[i] || m.Within != "" {
 			continue
 		}
 		r := rule{element: m.Element, prop: m.Property, source: m.Source}

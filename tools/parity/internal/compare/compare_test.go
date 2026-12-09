@@ -1,6 +1,7 @@
 package compare_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -56,6 +57,34 @@ func TestCompare(t *testing.T) {
 			}
 			if len(got.Stale) != tt.wantStale {
 				t.Errorf("stale = %d, want %d", len(got.Stale), tt.wantStale)
+			}
+		})
+	}
+}
+
+func TestCompare_consequenceOfAncestor(t *testing.T) {
+	node := func(top, relTop float64) compare.Node {
+		return compare.Node{Found: true, Context: "head", Rel: &compare.Offset{Top: relTop}, Props: props{compare.PropTop: fmt.Sprintf("%gpx", top)}}
+	}
+	bare := func(top string) compare.Node {
+		return compare.Node{Found: true, Props: props{compare.PropTop: top}}
+	}
+	tests := []struct {
+		name       string
+		app, proto compare.Node
+		want       string
+	}{
+		{"offset inside ancestor matches", node(116, 10), node(100, 10), "head"},
+		{"offset inside ancestor is wrong", node(116, 26), node(100, 10), ""},
+		{"no mapped ancestor", bare("116px"), bare("100px"), ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			app := compare.Snapshot{Nodes: map[string]compare.Node{"x": tt.app}}
+			proto := compare.Snapshot{Nodes: map[string]compare.Node{"x": tt.proto}}
+			got := compare.Compare("s", 1440, app, proto, nil)
+			if len(got.Mismatches) != 1 || got.Mismatches[0].Within != tt.want {
+				t.Errorf("Compare mismatches = %+v, want one within %q", got.Mismatches, tt.want)
 			}
 		})
 	}
