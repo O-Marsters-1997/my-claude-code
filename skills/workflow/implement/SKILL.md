@@ -106,6 +106,9 @@ Commit your work to the current branch.
 A run can be cut off at its turn limit with no chance to report, so leave its trail as you go.
 Write the report file (fleet) with a `blocked` result naming the step you are on as soon as the
 worktree exists, and keep it current. Push and open the draft PR at the first commit, not the last.
+The first commit is due at the first of: your first edit that passes the type check or its test, or
+tool call 30. At call 30 commit whatever is on disk as `wip:`, even with the acceptance check still
+red. The draft PR is open before call 60; count your calls, one turn being one call.
 Once three-quarters of your turn budget is spent (turn 60 of the `implementation` agent's 80),
 start no new work: commit, push, update the draft PR and the report with what is left, and return
 `blocked`.
