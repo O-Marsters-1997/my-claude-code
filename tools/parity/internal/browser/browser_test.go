@@ -203,6 +203,29 @@ func TestChromium_Measure(t *testing.T) {
 		}
 	})
 
+	t.Run("waits for finite transitions, not infinite animations", func(t *testing.T) {
+		file := filepath.Join(t.TempDir(), "p.html")
+		html := `<!doctype html><style>
+@keyframes spin { to { rotate: 360deg } }
+#spin { display: block; animation: spin 1s linear infinite }
+#fade { display: block; color: rgb(255 0 0); transition: color 300ms linear }
+#fade.on { color: rgb(0 0 255) }
+</style><i id="spin">s</i><b id="fade" onclick="this.classList.add('on')">f</b>`
+		if err := os.WriteFile(file, []byte(html), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		got, err := c.Measure(context.Background(), browser.Target{
+			URL: "file://" + file, Width: 800, Selectors: map[string]string{"fade": "#fade"},
+			Steps: []manifest.Step{{Kind: manifest.StepClick, Selector: "#fade"}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v, want := got.Nodes["fade"].Props[compare.PropColor], "oklch(0.4520 0.3132 264.05 / 1.000)"; v != want {
+			t.Errorf("fade color = %q, want the transition's end %q", v, want)
+		}
+	})
+
 	t.Run("prototype unmapped classes", func(t *testing.T) {
 		file := filepath.Join(t.TempDir(), "p.html")
 		if err := os.WriteFile(file, []byte(page), 0o644); err != nil {
