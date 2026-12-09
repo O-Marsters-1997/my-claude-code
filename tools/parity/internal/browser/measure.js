@@ -1,6 +1,13 @@
 async (args) => {
   const { selectors, props, app } = JSON.parse(args);
   await document.fonts.ready;
+  const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+  const settling = () => document.getAnimations().filter((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime));
+  await frame();
+  for (let pending = settling(); pending.length; pending = settling()) {
+    await Promise.allSettled(pending.map((a) => a.finished));
+    await frame();
+  }
   const colourProps = new Set(["color", "background-color", "border-color"]);
   const cssName = { "border-color": "border-top-color", "border-width": "border-top-width" };
   const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
