@@ -31,6 +31,12 @@ unless an independent review of the final non-empty diff actually completed and 
 resolved or explicitly dispositioned. If delegation, review, checks or permissions prevent this,
 return `blocked` with `reviewed=no`; don't substitute self-review.
 
+## Early commit
+
+Your first commit is due at your first edit that passes the type check or its test, or at tool call
+30, whichever comes first. Commit whatever is on disk as `wip:`, push and open the draft PR then,
+even with the measured check still red. Count your calls: the draft PR exists before call 60.
+
 ## Scope
 
 Work only on the assigned ticket and branch. If completing it needs a permission, interface change
