@@ -188,7 +188,6 @@ type report struct {
 	failed   bool
 	seen     map[string]bool
 	data     []string
-	lines    []string
 	warnings []string
 	pairs    []*pairStats
 	cur      *pairStats
@@ -198,10 +197,15 @@ type pairStats struct {
 	id                                                   string
 	mismatches, missing, unmapped, unserved, data, stale int
 	elements, props                                      map[string]int
+	order                                                []string
+	found                                                []compare.Mismatch
 }
 
 func (r *report) pair(ctx context.Context, p manifest.Pair, appURL string, fx fixture.Fixture) error {
 	r.cur = &pairStats{id: p.ID, elements: map[string]int{}, props: map[string]int{}}
+	for _, e := range p.Elements {
+		r.cur.order = append(r.cur.order, e.Name)
+	}
 	r.pairs = append(r.pairs, r.cur)
 	settings := r.o.Manifest.Parity
 	appSel, protoSel := selectors(p.Elements)
@@ -326,9 +330,43 @@ func (r *report) mismatch(p manifest.Pair, m compare.Mismatch) error {
 	r.cur.mismatches++
 	r.cur.elements[m.Element]++
 	r.cur.props[string(m.Property)]++
-	r.lines = append(r.lines, fmt.Sprintf("%s: %s [%s@%d] %s app %s, prototype %s (%s | %s)",
-		p.ID, m.Element, m.State, m.Width, m.Property, m.App, m.Prototype, r.locs(protoLocs), r.locs(appLocs)))
+	m.Source = r.locs(protoLocs) + " | " + r.locs(appLocs)
+	r.cur.found = append(r.cur.found, m)
 	return nil
+}
+
+func (s *pairStats) causes() []compare.Cause {
+	return compare.Group(s.found, s.order)
+}
+
+func (s *pairStats) lines() []string {
+	causeOf := make([]int, len(s.found))
+	for id, c := range s.causes() {
+		for _, i := range c.Members {
+			causeOf[i] = id + 1
+		}
+	}
+	out := make([]string, len(s.found))
+	for i, m := range s.found {
+		out[i] = fmt.Sprintf("%s: %s [%s@%d] %s app %s, prototype %s (%s) [c%d]",
+			s.id, m.Element, m.State, m.Width, m.Property, m.App, m.Prototype, m.Source, causeOf[i])
+	}
+	return out
+}
+
+func describe(c compare.Cause) string {
+	noun := "lines"
+	if len(c.Members) == 1 {
+		noun = "line"
+	}
+	delta := ""
+	if c.Delta != "" {
+		delta = " " + c.Delta
+	}
+	if c.Offset {
+		return fmt.Sprintf("%d %s share %s%s in %s@%d (earliest: %s)", len(c.Members), noun, c.Property, delta, c.State, c.Width, c.Earliest)
+	}
+	return fmt.Sprintf("%d %s of %s %s%s cite one rule (earliest: %s)", len(c.Members), noun, c.Element, c.Property, delta, c.Earliest)
 }
 
 func (r *report) locs(ls []locate.Location) string {
@@ -376,11 +414,21 @@ func (s *pairStats) summary() []string {
 		}
 		out = append(out, fmt.Sprintf("  %s: %s", c.label, strings.Join(parts, ", ")))
 	}
+	if causes := s.causes(); len(causes) > 0 {
+		out = append(out, fmt.Sprintf("  causes: %d", len(causes)))
+		for i, c := range causes {
+			out = append(out, fmt.Sprintf("    c%d: %s", i+1, describe(c)))
+		}
+	}
 	return out
 }
 
 func (r *report) finish() (int, error) {
-	out := slices.Concat(r.data, r.lines, r.warnings)
+	var lines []string
+	for _, s := range r.pairs {
+		lines = append(lines, s.lines()...)
+	}
+	out := slices.Concat(r.data, lines, r.warnings)
 	if r.o.Summary {
 		out = nil
 		for _, s := range r.pairs {

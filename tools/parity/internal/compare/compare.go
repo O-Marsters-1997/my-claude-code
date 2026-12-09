@@ -58,6 +58,7 @@ type Mismatch struct {
 	Property  Property
 	App       string
 	Prototype string
+	Source    string
 }
 
 type Result struct {

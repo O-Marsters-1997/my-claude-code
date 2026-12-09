@@ -295,7 +295,7 @@ func TestCheck(t *testing.T) {
 	}
 	globalManifest := "[parity]\napp_url='" + srv.URL + "'\nwidths=[1440,390]\n[[parity.element]]\nname='item'\nprototype='.rail-item'\napp='[data-component=\"RailItem\"]'\n" +
 		"[[pair]]\nid='rail'\nroute='/r'\nprototype='rail.html'\nfixture='echo {}'\n"
-	line := "rail: item [default@1440] padding-top app 8px, prototype 4px (design/prototype/rail.css:1 | app/rail.tsx:1, design/manifest.toml:12)\n"
+	line := "rail: item [default@1440] padding-top app 8px, prototype 4px (design/prototype/rail.css:1 | app/rail.tsx:1, design/manifest.toml:12) [c1]\n"
 	tests := []struct {
 		name     string
 		manifest string
@@ -317,7 +317,7 @@ func TestCheck(t *testing.T) {
 		{"different data leads and fails", manifestFor(srv.URL, ""), otherData, []string{"--width", "1440"}, 1,
 			"rail: data-mismatch [default@1440] app and prototype share 25% of their words, so they render different data\n" + line, 2},
 		{"summary", manifestFor(srv.URL, ""), differing, []string{"--summary"}, 1,
-			"rail: 2 mismatches, 0 missing, 0 unmapped, 0 unserved, 0 data-mismatch\n  elements: item 2\n  properties: padding-top 2\n", 4},
+			"rail: 2 mismatches, 0 missing, 0 unmapped, 0 unserved, 0 data-mismatch\n  elements: item 2\n  properties: padding-top 2\n  causes: 1\n    c1: 2 lines of item padding-top +4px cite one rule (earliest: item)\n", 4},
 		{"summary of a clean pair", manifestFor(srv.URL, ""), matching, []string{"--summary"}, 0,
 			"rail: 0 mismatches, 0 missing, 0 unmapped, 0 unserved, 0 data-mismatch\n", 4},
 		{"state width and pair filter", manifestFor(srv.URL, "[[pair.state]]\nname='open'\nwidth=390\n"), matching, []string{"--pair", "rail"}, 0, "", 6},
