@@ -11,9 +11,17 @@ fleet reconcile "<label>" --state "<scratchpad>/fleet/state.md"
 ```
 
 It closes merged tickets, promotes the unblocked ones, and writes `state.md`. Progress goes to
-stderr, one line per ticket: `closed #N`, `promoted #N`, `closed-unmerged #N` and `no-pr #N`
-(the last two need the user's decision; their dependents stay held). Read only the one line on
-stdout: `finished` or `unfinished`, followed by the merged branches.
+stderr, one line per ticket: `closed #N`, `promoted #N`, `closed-unmerged #N`, `no-pr #N` and
+`unverified #N` (the last three need the user's decision; their dependents stay held). Read only
+the one line on stdout: `finished` or `unfinished`, followed by the branches of the tickets it
+closed.
+
+`unverified #N` is a merged ticket whose body names an ``Acceptance check: `<command>` `` that no
+merged PR's body reports as ``Acceptance check: `<command>` exit 0`` (see /implement). A ticket
+naming several checks needs each one green. It stays open in `in-review`: a merged PR with a red
+or missing check is partial work, not done. To finish it, move it back to `status:ready` for the
+next dispatch; the follow-up PR that closes it with the passing line clears it on the next
+reconcile.
 
 A non-zero exit is an error, not an outcome: show its stderr to the user and stop.
 
@@ -127,7 +135,8 @@ for a label.
 ## 7. Report
 
 Report to the user in this order: tickets closed, tickets promoted, tickets needing a decision
-(`closed-unmerged`, `no-pr`), slices checked with each journey's result, `journey-fail` tickets
+(`closed-unmerged`, `no-pr`,
+`unverified`), slices checked with each journey's result, `journey-fail` tickets
 filed, journeys needing human eyes, journeys not run, worktrees removed, each refused worktree with its reason, and the feature PR's URL and the metrics row
 written, if step 4 raised or found a PR.
 

@@ -250,3 +250,167 @@ func TestIssueListingFailureIsReturned(t *testing.T) {
 		t.Errorf("Run() = %v, want errBoom", err)
 	}
 }
+
+func TestAcceptanceCheckGatesClose(t *testing.T) {
+	const homeCheck = "## Acceptance criteria\n\nAcceptance check: `parity check --pair home`\n\n## Blocked by\n\n- None\n"
+	tests := []struct {
+		name, ticketBody, prBody, wantStatus, wantDependent, wantLog string
+	}{
+		{
+			name:          "no check named",
+			ticketBody:    "## Blocked by\n\n- None\n",
+			prBody:        "Closes #1\n",
+			wantStatus:    "done/closed",
+			wantDependent: "ready/open",
+			wantLog:       "closed #1",
+		},
+		{
+			name:          "check as a bold list item, red",
+			ticketBody:    "- [ ] **Acceptance check:** `parity check --pair home`\n",
+			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair home` exit 2\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "green as a list item",
+			ticketBody:    homeCheck,
+			prBody:        "Closes #1\r\n\r\n- Acceptance check: `parity check --pair home` exit 0\r\n",
+			wantStatus:    "done/closed",
+			wantDependent: "ready/open",
+			wantLog:       "closed #1",
+		},
+		{
+			name:          "exit 0 with a note",
+			ticketBody:    homeCheck,
+			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair home` exit 0 (not run)\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "split across lines",
+			ticketBody:    homeCheck,
+			prBody:        "Closes #1\n\nAcceptance check:\n\n`parity check --pair home` exit 0\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "one of two checks red",
+			ticketBody:    "Acceptance check: `parity check --pair home`\nAcceptance check: `just test`\n",
+			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair home` exit 0\nAcceptance check: `just test` exit 1\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "exit 01 is not green",
+			ticketBody:    homeCheck,
+			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair home` exit 01\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "green",
+			ticketBody:    homeCheck,
+			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair home` exit 0\n",
+			wantStatus:    "done/closed",
+			wantDependent: "ready/open",
+			wantLog:       "closed #1",
+		},
+		{
+			name:          "red",
+			ticketBody:    homeCheck,
+			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair home` exit 1\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "missing",
+			ticketBody:    homeCheck,
+			prBody:        "Closes #1\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "other command green",
+			ticketBody:    homeCheck,
+			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair session` exit 0\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "exit 0 inside a red report",
+			ticketBody:    homeCheck,
+			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair home` exit 0 expected, got exit 1\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "unchecked to-do",
+			ticketBody:    homeCheck,
+			prBody:        "Closes #1\n\n- [ ] Acceptance check: `parity check --pair home` exit 0\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "quoted line",
+			ticketBody:    homeCheck,
+			prBody:        "Closes #1\n\n> Acceptance check: `parity check --pair home` exit 0\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "prose mention",
+			ticketBody:    homeCheck,
+			prBody:        "Closes #1\n\nThis needs Acceptance check: `parity check --pair home` exit 0 before merge\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "exit 0.5",
+			ticketBody:    homeCheck,
+			prBody:        "Closes #1\n\nAcceptance check: `parity check --pair home` exit 0.5\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+		{
+			name:          "lowercase, colon outside bold, red",
+			ticketBody:    "**acceptance check**: `parity check --pair home`\n",
+			prBody:        "Closes #1\n",
+			wantStatus:    "in-review/open",
+			wantDependent: "backlog/open",
+			wantLog:       "unverified #1",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gated := issue(1, "in-review", "")
+			gated.Body = tt.ticketBody
+			f := &fakeGH{
+				issues: []gh.Issue{gated, issue(2, "backlog", "#1")},
+				prs:    []gh.PR{pr(11, "MERGED", "issue-1/home", tt.prBody)},
+			}
+			res := run(t, f)
+
+			got := []string{f.status(1), f.status(2)}
+			want := []string{tt.wantStatus, tt.wantDependent}
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("statuses (-want +got):\n%s", diff)
+			}
+			if !strings.Contains(res.log, tt.wantLog) {
+				t.Errorf("log lacks %q:\n%s", tt.wantLog, res.log)
+			}
+		})
+	}
+}

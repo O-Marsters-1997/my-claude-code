@@ -55,6 +55,8 @@ including:
   - The PR body pastes that run's `--summary` output. Without it the PR stays draft and does not close
     this ticket (see Conventions in SKILL.md).
   - Mismatch lines at ticket time: <pasted `parity check --pair <id>` output>
+- the line ``Acceptance check: `parity check --pair <id>` `` on its own, which /implement and
+  `fleet reconcile` gate `done` and close on
 - `Blocked by` wherever one ticket changes a shared component another uses
 
 Token and `DESIGN.md` changes that affect many screens get their own ticket first, and the rest are
