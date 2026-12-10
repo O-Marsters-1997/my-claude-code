@@ -116,7 +116,7 @@ func Compare(state string, width int, app, prototype Snapshot, known []manifest.
 				continue
 			}
 			for _, y := range ctxs {
-				if x == y || len(extraProto[y]) != len(extraApp[x]) {
+				if len(extraProto[y]) != len(extraApp[x]) {
 					continue
 				}
 				for i := range extraApp[x] {
