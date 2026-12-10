@@ -91,6 +91,9 @@ of the change, right before code-review.
 If the change touches frontend code, run `references/frontend-verification.md` before the review
 gate: a passing typecheck does not show the runtime reactivity defects the browser reports.
 
+Before committing or reporting a reviewed result, follow `references/review-gate.md` for the
+independent review and failure path.
+
 ## Return contract
 
 - `reviewed=yes` means the independent review covered the exact commit you return. Any commit after
@@ -99,9 +102,6 @@ gate: a passing typecheck does not show the runtime reactivity defects the brows
   body and the report give the raw output of each run and state the worst one. A figure measured before
   a later commit is labelled with its commit.
 - A failure called "pre-existing" must name the base commit on which the same failure was observed.
-
-Before committing or reporting a reviewed result, follow `references/review-gate.md` for the
-independent review and failure path.
 
 When a fleet dispatch prompt names a `Base:`, the work belongs on the ticket branch
 `issue-<N>/<short-title>`: `<N>` the issue number, `<short-title>` a kebab-case slug of the
