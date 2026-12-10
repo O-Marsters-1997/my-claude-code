@@ -147,6 +147,7 @@ func (s *pairStats) baseline() PairBaseline {
 	slices.SortFunc(lines, func(a, b Line) int {
 		return cmp.Or(cmp.Compare(a.Class, b.Class), cmp.Compare(a.Element, b.Element), cmp.Compare(a.Property, b.Property), cmp.Compare(a.Context, b.Context))
 	})
+	lines = slices.CompactFunc(lines, func(a, b Line) bool { return a == b && a.Class == classUnmapped })
 	return PairBaseline{Lines: lines, Causes: len(s.causes())}
 }
 

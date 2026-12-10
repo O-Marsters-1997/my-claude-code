@@ -255,7 +255,7 @@ func (r *report) pair(ctx context.Context, p manifest.Pair, appURL string, fx fi
 			}
 		}
 		for _, name := range res.Missing {
-			r.cur.keys = append(r.cur.keys, Line{Class: classMissing, Element: name, Context: where})
+			r.cur.keys = append(r.cur.keys, Line{Class: classMissing, Element: name, Context: fmt.Sprintf("%s@%d", st.Name, w)})
 			r.warn(true, &r.cur.missing, "missing %s %s", name, where)
 		}
 		for _, u := range res.Unserved {
