@@ -259,6 +259,7 @@ func (r *report) pair(ctx context.Context, p manifest.Pair, appURL string, fx fi
 			r.warn(true, &r.cur.missing, "missing %s %s", name, where)
 		}
 		for _, u := range res.Unserved {
+			r.cur.keys = append(r.cur.keys, Line{Class: "unserved", Element: u, Context: fmt.Sprintf("%s@%d", st.Name, w)})
 			r.warn(true, &r.cur.unserved, "unserved %s %s", u, where)
 		}
 		for _, name := range res.TagGaps {
