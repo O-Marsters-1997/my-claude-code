@@ -37,15 +37,18 @@ const (
 )
 
 type Options struct {
-	Root     string
-	Manifest manifest.Manifest
-	Pair     string
-	Width    int
-	Measurer Measurer
-	Shooter  Shooter
-	State    string
-	Summary  bool // print per-pair counts instead of every line
-	Out      io.Writer
+	Root          string
+	Manifest      manifest.Manifest
+	Pair          string
+	Width         int
+	Measurer      Measurer
+	Shooter       Shooter
+	State         string
+	Summary       bool // print per-pair counts instead of every line
+	Version       string
+	Baseline      string
+	WriteBaseline string
+	Out           io.Writer
 }
 
 var componentRE = regexp.MustCompile(`data-component="([^"]+)"`)
@@ -199,6 +202,8 @@ type pairStats struct {
 	elements, props                                      map[string]int
 	order                                                []string
 	found                                                []compare.Mismatch
+	keys                                                 []Line
+	failed                                               bool
 }
 
 func (r *report) pair(ctx context.Context, p manifest.Pair, appURL string, fx fixture.Fixture) error {
@@ -231,7 +236,7 @@ func (r *report) pair(ctx context.Context, p manifest.Pair, appURL string, fx fi
 		runs++
 		where := fmt.Sprintf("[%s@%d]", st.Name, w)
 		if res.TextShare < compare.TextShareFloor {
-			r.failed = true
+			r.failed, r.cur.failed = true, true
 			r.cur.data++
 			r.data = append(r.data, fmt.Sprintf("%s: data-mismatch %s app and prototype share %.0f%% of their words, so they render different data",
 				p.ID, where, 100*res.TextShare))
@@ -242,18 +247,22 @@ func (r *report) pair(ctx context.Context, p manifest.Pair, appURL string, fx fi
 			}
 		}
 		for _, name := range res.Missing {
+			r.cur.keys = append(r.cur.keys, Line{Class: classMissing, Element: name, Context: where})
 			r.warn(true, &r.cur.missing, "missing %s %s", name, where)
 		}
 		for _, u := range res.Unserved {
 			r.warn(true, &r.cur.unserved, "unserved %s %s", u, where)
 		}
 		for _, name := range res.TagGaps {
+			r.cur.keys = append(r.cur.keys, Line{Class: classUnmapped, Element: "tag gap " + name})
 			r.warn(false, &r.cur.unmapped, "tag gap %s: app and prototype tags differ, so box and display were not compared", name)
 		}
 		for _, u := range res.UnmappedApp {
+			r.cur.keys = append(r.cur.keys, Line{Class: classUnmapped, Element: "app " + u})
 			r.warn(false, &r.cur.unmapped, "unmapped app %s", u)
 		}
 		for _, u := range res.UnmappedPrototype {
+			r.cur.keys = append(r.cur.keys, Line{Class: classUnmapped, Element: "prototype " + u})
 			if slices.Contains(settings.Required, u) || slices.Contains(p.Required, u) {
 				r.warn(true, &r.cur.unmapped, "unmapped required prototype %s %s", u, where)
 				continue
@@ -326,7 +335,7 @@ func (r *report) mismatch(p manifest.Pair, m compare.Mismatch) error {
 	if err != nil {
 		return err
 	}
-	r.failed = true
+	r.failed, r.cur.failed = true, true
 	r.cur.mismatches++
 	r.cur.elements[m.Element]++
 	r.cur.props[string(m.Property)]++
@@ -392,6 +401,7 @@ func (r *report) warn(fails bool, count *int, format string, args ...any) {
 	r.seen[line] = true
 	*count++
 	r.failed = r.failed || fails
+	r.cur.failed = r.cur.failed || fails
 	r.warnings = append(r.warnings, line)
 }
 
@@ -435,6 +445,11 @@ func (r *report) finish() (int, error) {
 			out = append(out, s.summary()...)
 		}
 	}
+	verdicts, err := r.baselineLines()
+	if err != nil {
+		return ExitSetup, err
+	}
+	out = append(out, verdicts...)
 	for _, l := range out {
 		if _, err := fmt.Fprintln(r.o.Out, l); err != nil {
 			return ExitSetup, fmt.Errorf("write report: %w", err)
