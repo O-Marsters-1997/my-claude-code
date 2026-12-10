@@ -159,9 +159,10 @@ A pair's `fixture` command prints one JSON object on stdout, keyed by URL, and `
 for the app's requests. Both preconditions must hold first:
 
 - **The app loads its views as JSON under `/api/`.** `parity` intercepts only `/api/*`
-  (`tools/parity/internal/browser/browser.go`), so a page whose data arrives any other way is never
-  served the fixture. If the app renders server-side or fetches elsewhere, stop and file an issue
-  to move its views onto `/api/<path>`; do not work around it.
+  (`internal/browser/browser.go` in [parity](https://github.com/O-Marsters-1997/parity)), so a
+  page whose data arrives any other way is never served the fixture. If the app renders
+  server-side or fetches elsewhere, stop and file an issue to move its views onto `/api/<path>`;
+  do not work around it.
 - **The prototype keeps each page's data in its own file**, such as `data/<page>.js` setting
   `window.VIEW.<page>`. If the data is inline in the HTML, stop and file a prototype issue to split
   it out; the loader below can only run files.

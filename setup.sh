@@ -52,9 +52,9 @@ mkdir -p "$CLAUDE/bin"
 echo "reflect: built $CLAUDE/bin/reflect"
 (cd "$REPO/tools/fleet" && go build -ldflags "-X main.Version=$(git -C "$REPO" describe --tags --always --dirty) -X main.Commit=$(git -C "$REPO" rev-parse --short HEAD) -X main.Date=$(date -u +%Y-%m-%d)" -o "$CLAUDE/bin/fleet" ./cmd/fleet)
 echo "fleet: built $CLAUDE/bin/fleet"
-(cd "$REPO/tools/parity" && go build -ldflags "-X main.Version=$(git -C "$REPO" describe --tags --always --dirty) -X main.Commit=$(git -C "$REPO" rev-parse --short HEAD) -X main.Date=$(date -u +%Y-%m-%d)" -o "$CLAUDE/bin/parity" ./cmd/parity)
-echo "parity: built $CLAUDE/bin/parity"
-if (cd "$REPO/tools/parity" && go run github.com/playwright-community/playwright-go/cmd/playwright install chromium); then
+GOBIN="$CLAUDE/bin" go install github.com/O-Marsters-1997/parity/cmd/parity@latest
+echo "parity: installed $CLAUDE/bin/parity"
+if go run github.com/playwright-community/playwright-go/cmd/playwright@v0.5700.1 install chromium; then
   echo "parity: installed chromium"
 else
   echo "parity: chromium install failed; parity check will not run until it succeeds" >&2
