@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"slices"
-	"strings"
 )
 
 type Verdict string
@@ -93,16 +92,26 @@ func Compare(before, after PairBaseline, clean bool) Delta {
 			converted[s] = true
 		}
 	}
-	d.Converted = len(converted)
-	for _, l := range after.Lines {
-		if !slices.Contains(before.Lines, l) && !(l.Class == classMismatch && converted[site{l.Element, l.Context}]) {
-			d.Added++
+	count := func(ls []Line) map[Line]int {
+		m := map[Line]int{}
+		for _, l := range ls {
+			m[l]++
 		}
+		return m
 	}
-	for _, l := range before.Lines {
-		if !slices.Contains(after.Lines, l) && !(l.Class == classMissing && converted[site{l.Element, l.Context}]) {
-			d.Resolved++
+	was, now := count(before.Lines), count(after.Lines)
+	for l, n := range now {
+		if l.Class == classMismatch && converted[site{l.Element, l.Context}] {
+			continue
 		}
+		d.Added += max(0, n-was[l])
+	}
+	for l, n := range was {
+		if l.Class == classMissing && converted[site{l.Element, l.Context}] {
+			d.Converted += n
+			continue
+		}
+		d.Resolved += max(0, n-now[l])
 	}
 	switch {
 	case clean:
@@ -138,7 +147,6 @@ func (s *pairStats) baseline() PairBaseline {
 	slices.SortFunc(lines, func(a, b Line) int {
 		return cmp.Or(cmp.Compare(a.Class, b.Class), cmp.Compare(a.Element, b.Element), cmp.Compare(a.Property, b.Property), cmp.Compare(a.Context, b.Context))
 	})
-	lines = slices.Compact(lines)
 	return PairBaseline{Lines: lines, Causes: len(s.causes())}
 }
 
@@ -149,13 +157,10 @@ func (r *report) baselineLines() ([]string, error) {
 			return nil, err
 		}
 	}
-	if r.o.Baseline == "" {
+	if r.old == nil {
 		return nil, nil
 	}
-	old, err := ReadBaseline(r.o.Baseline)
-	if err != nil {
-		return nil, err
-	}
+	old := *r.old
 	var out []string
 	if old.Version != b.Version {
 		out = append(out, fmt.Sprintf("baseline: written by parity %s, this is %s; compare with care", old.Version, b.Version))
@@ -167,7 +172,7 @@ func (r *report) baselineLines() ([]string, error) {
 			continue
 		}
 		d := Compare(before, b.Pairs[s.id], !s.failed)
-		out = append(out, fmt.Sprintf("%s: %s: %s", s.id, strings.ToUpper(string(d.Verdict)), d))
+		out = append(out, fmt.Sprintf("%s: %s: %s", s.id, d.Verdict, d))
 	}
 	return out, nil
 }

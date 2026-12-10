@@ -142,6 +142,13 @@ func Run(ctx context.Context, o Options) (int, error) {
 	}
 
 	r := &report{o: o, seen: map[string]bool{}}
+	if o.Baseline != "" {
+		old, err := ReadBaseline(o.Baseline)
+		if err != nil {
+			return ExitSetup, err
+		}
+		r.old = &old
+	}
 	for i, p := range pairs {
 		if err := r.pair(ctx, p, appURL, fixtures[i]); err != nil {
 			return ExitSetup, fmt.Errorf("pair %q: %w", p.ID, err)
@@ -194,6 +201,7 @@ type report struct {
 	warnings []string
 	pairs    []*pairStats
 	cur      *pairStats
+	old      *Baseline
 }
 
 type pairStats struct {

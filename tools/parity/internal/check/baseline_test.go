@@ -27,6 +27,7 @@ func TestCompare(t *testing.T) {
 		{"same lines", []check.Line{other}, []check.Line{other}, false, check.VerdictStalled, 0},
 		{"new line", []check.Line{other}, []check.Line{other, extra}, false, check.VerdictRegressed, 0},
 		{"missing becomes mismatch", []check.Line{missing, other}, []check.Line{mismatch, other}, false, check.VerdictStalled, 1},
+		{"every converted line counts", []check.Line{missing, missing, missing}, []check.Line{mismatch, mismatch, mismatch}, false, check.VerdictStalled, 3},
 		{"conversion alongside a fix", []check.Line{missing, extra}, []check.Line{mismatch}, false, check.VerdictProgress, 1},
 	}
 	for _, tt := range tests {
