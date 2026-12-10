@@ -143,6 +143,7 @@ Commit and push your first edit that passes the type check or its test, or at to
 has, as `wip:` even with the acceptance check still red. Open the draft PR then; it must exist before
 call 60. Write the report with a `blocked` result as soon as the worktree exists.
 Skipping a required review pass is not allowed; return `blocked` instead.
+Follow /implement's Return contract.
 Read with Read and Grep on absolute paths. Don't chain `cd … && cat; grep; …` across a sibling
 worktree: the auto-mode classifier has denied such chains as destructive. If a command is denied,
 return `blocked` with the denied command verbatim.

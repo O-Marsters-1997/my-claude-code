@@ -73,6 +73,12 @@ is the only way to explain a difference. Never add a tolerance to quieten noise.
 with its pair id. `--summary` prints each pair's counts by element and by property instead of
 every line.
 
+To read a round's result, not just its counts, save the run before the change with
+`parity check --pair <id> --write-baseline <file>`, then run `parity check --pair <id> --baseline <file>`
+after it. Each pair gets a verdict (`pass`, `progress`, `stalled` or `regressed`) with its line
+totals before and after. A `missing` line that now reports as a mismatch is counted as converted,
+not as a regression. The verdict never changes the exit code.
+
 Both sides must show the same thing, or every line is noise:
 
 - **Same data.** A pair's `fixture` command must serve the prototype's own view models, built from

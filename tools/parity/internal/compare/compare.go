@@ -68,6 +68,7 @@ type Mismatch struct {
 type Result struct {
 	Mismatches        []Mismatch
 	Missing           []string // element names not found on one side or both
+	ContextDiffs      []string // leftover instances paired across differently named contexts
 	Stale             []manifest.KnownDiff
 	UnmappedApp       []string
 	UnmappedPrototype []string
@@ -104,13 +105,35 @@ func Compare(state string, width int, app, prototype Snapshot, known []manifest.
 		for _, n := range slices.Concat(as, ps) {
 			contexts[n.Context] = true
 		}
-		for _, ctx := range slices.Sorted(maps.Keys(contexts)) {
+		ctxs := slices.Sorted(maps.Keys(contexts))
+		extraApp, extraProto := map[string][]Node{}, map[string][]Node{}
+		for _, ctx := range ctxs {
 			ac, pc := inContext(as, ctx), inContext(ps, ctx)
-			if len(ac) != len(pc) {
-				res.Missing = append(res.Missing, fmt.Sprintf("%s in %q (app %d, prototype %d)", name, ctx, len(ac), len(pc)))
-			}
-			for i := range min(len(ac), len(pc)) {
+			n := min(len(ac), len(pc))
+			for i := range n {
 				compareNode(&res, used, name, state, width, ac[i], pc[i], known)
+			}
+			extraApp[ctx], extraProto[ctx] = ac[n:], pc[n:]
+		}
+		for _, x := range ctxs {
+			if len(extraApp[x]) == 0 {
+				continue
+			}
+			for _, y := range ctxs {
+				n := min(len(extraApp[x]), len(extraProto[y]))
+				if n == 0 {
+					continue
+				}
+				for i := range n {
+					compareNode(&res, used, name, state, width, extraApp[x][i], extraProto[y][i], known)
+				}
+				res.ContextDiffs = append(res.ContextDiffs, fmt.Sprintf("%s app %q, prototype %q (%d)", name, x, y, n))
+				extraApp[x], extraProto[y] = extraApp[x][n:], extraProto[y][n:]
+			}
+		}
+		for _, ctx := range ctxs {
+			if len(extraApp[ctx]) != 0 || len(extraProto[ctx]) != 0 {
+				res.Missing = append(res.Missing, fmt.Sprintf("%s in %q (app %d, prototype %d)", name, ctx, len(extraApp[ctx]), len(extraProto[ctx])))
 			}
 		}
 	}

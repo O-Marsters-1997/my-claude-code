@@ -141,3 +141,21 @@ func TestCompare_differentTagsSkipBoxAndDisplay(t *testing.T) {
 		t.Errorf("TagGaps (-want +got):\n%s", diff)
 	}
 }
+
+func TestCompare_contextDiffers(t *testing.T) {
+	node := func(ctx, width string) compare.Node {
+		return compare.Node{Found: true, Context: ctx, Props: props{compare.PropWidth: width}}
+	}
+	snapOf := func(ns ...compare.Node) compare.Snapshot {
+		return compare.Snapshot{Nodes: map[string]compare.Node{"x": ns[0]}, Instances: map[string][]compare.Node{"x": ns}}
+	}
+	app := snapOf(node("rail", "10px"), node("rail", "20px"))
+	prot := snapOf(node("fold", "10px"), node("fold", "50px"))
+	got := compare.Compare("s", 1440, app, prot, nil)
+	if diff := cmp.Diff([]string{`x app "rail", prototype "fold" (2)`}, got.ContextDiffs); diff != "" {
+		t.Errorf("ContextDiffs (-want +got):\n%s", diff)
+	}
+	if len(got.Missing) != 0 || len(got.Mismatches) != 1 || got.Mismatches[0].App != "20px" {
+		t.Errorf("Missing = %v, Mismatches = %v, want none missing and one width mismatch", got.Missing, got.Mismatches)
+	}
+}
