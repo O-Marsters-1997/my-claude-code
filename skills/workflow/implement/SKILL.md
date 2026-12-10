@@ -94,7 +94,7 @@ gate: a passing typecheck does not show the runtime reactivity defects the brows
 Before committing or reporting a reviewed result, follow `references/review-gate.md` for the
 independent review and failure path.
 
-## Return contract
+Return contract:
 
 - `reviewed=yes` means the independent review covered the exact commit you return. Any commit after
   the review voids it: re-run the review on the new HEAD or return `reviewed=no`.
