@@ -84,6 +84,8 @@ func TestRun_pairsRepeatedInstancesByContext(t *testing.T) {
 		wantOut          string
 	}{
 		{"opposite orders pair by context", style + appTop + appRail, style + protoRail + protoTop, check.ExitPass, ""},
+		{"same count in differently named contexts is one line", style + appRail, style + protoTop, check.ExitMismatch, `context differs: btn app "rail", prototype "" (1)`},
+		{"unequal leftovers stay missing", style + appRail + appRail, style + protoTop, check.ExitMismatch, `missing btn in "rail" (app 2, prototype 0)`},
 		{"count difference reports the extra instance", style + appRail, style + protoRail + protoTop, check.ExitMismatch, `missing btn in "" (app 0, prototype 1)`},
 	}
 	for _, tt := range tests {
