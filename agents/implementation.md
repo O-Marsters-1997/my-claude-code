@@ -28,7 +28,8 @@ For fleet, write the full report at the supplied path and return exactly its req
 `<N> done|blocked <PR URL or reason> reviewed=yes|no <report path>` (comma-separated numbers for a
 bundle). Otherwise return the PR URL and review outcome, or the blocker. Never say `reviewed=yes`
 unless an independent review of the final non-empty diff actually completed and its findings were
-resolved or explicitly dispositioned. If delegation, review, checks or permissions prevent this,
+resolved or explicitly dispositioned. The implement skill's Return contract (review covers the
+returned HEAD, acceptance runs, "pre-existing" claims) applies. If delegation, review, checks or permissions prevent this,
 return `blocked` with `reviewed=no`; don't substitute self-review.
 
 ## Early commit

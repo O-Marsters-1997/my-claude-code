@@ -91,6 +91,15 @@ of the change, right before code-review.
 If the change touches frontend code, run `references/frontend-verification.md` before the review
 gate: a passing typecheck does not show the runtime reactivity defects the browser reports.
 
+## Return contract
+
+- `reviewed=yes` means the independent review covered the exact commit you return. Any commit after
+  the review voids it: re-run the review on the new HEAD or return `reviewed=no`.
+- When the ticket names an `Acceptance check:`, run it at least three times on the final HEAD. The PR
+  body and the report give the raw output of each run and state the worst one. A figure measured before
+  a later commit is labelled with its commit.
+- A failure called "pre-existing" must name the base commit on which the same failure was observed.
+
 Before committing or reporting a reviewed result, follow `references/review-gate.md` for the
 independent review and failure path.
 
