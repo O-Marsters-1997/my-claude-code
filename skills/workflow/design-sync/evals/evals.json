@@ -5,6 +5,11 @@
       "id": 1,
       "prompt": "A second app repo has a prototype and a design/manifest.toml but no fixture. Following the skill, list the steps to build a like-for-like fixture and the preconditions to check first.",
       "expected_output": "Run parity check with an empty fixture and read unserved lines; load prototype data in a node:vm sandbox from the shipped template; one module per route with satisfies <WireType>, type-checked; report unmapped prototype fields as gaps; preconditions: views loaded as JSON under /api/, per-page data files in the prototype, and what to do when missing."
+    },
+    {
+      "id": 2,
+      "prompt": "Our app still has known parity mismatches. Following the skill, how do I make CI fail only when the app gets worse than a recorded baseline, and does a passing CI run under that setup let a sync PR close its ticket?",
+      "expected_output": "Record a baseline with parity check --write-baseline, then run parity check --baseline <file> --fail-on-regression in CI; it exits 1 only for a regressed pair, a data mismatch or a failing pair the baseline lacks. No: a sync PR closes its ticket only when parity check passes cleanly without the flag, with its --summary output pasted."
     }
   ]
 }
