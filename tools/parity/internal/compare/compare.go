@@ -116,20 +116,20 @@ func Compare(state string, width int, app, prototype Snapshot, known []manifest.
 				continue
 			}
 			for _, y := range ctxs {
-				if len(extraProto[y]) != len(extraApp[x]) {
+				n := min(len(extraApp[x]), len(extraProto[y]))
+				if n == 0 {
 					continue
 				}
-				for i := range extraApp[x] {
+				for i := range n {
 					compareNode(&res, used, name, state, width, extraApp[x][i], extraProto[y][i], known)
 				}
-				res.ContextDiffs = append(res.ContextDiffs, fmt.Sprintf("%s app %q, prototype %q (%d)", name, x, y, len(extraApp[x])))
-				extraApp[x], extraProto[y] = nil, nil
-				break
+				res.ContextDiffs = append(res.ContextDiffs, fmt.Sprintf("%s app %q, prototype %q (%d)", name, x, y, n))
+				extraApp[x], extraProto[y] = extraApp[x][n:], extraProto[y][n:]
 			}
 		}
 		for _, ctx := range ctxs {
-			if len(extraApp[ctx]) != len(extraProto[ctx]) {
-				res.Missing = append(res.Missing, fmt.Sprintf("%s in %q (app %d, prototype %d)", name, ctx, len(inContext(as, ctx)), len(inContext(ps, ctx))))
+			if len(extraApp[ctx]) != 0 || len(extraProto[ctx]) != 0 {
+				res.Missing = append(res.Missing, fmt.Sprintf("%s in %q (app %d, prototype %d)", name, ctx, len(extraApp[ctx]), len(extraProto[ctx])))
 			}
 		}
 	}
