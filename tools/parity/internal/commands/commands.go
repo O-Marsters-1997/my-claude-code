@@ -25,6 +25,8 @@ func Router(m check.Measurer, s check.Shooter) []*cli.Command {
 			&cli.StringFlag{Name: "pair", Usage: "check only this pair id"},
 			&cli.IntFlag{Name: "width", Usage: "check only this width, in px"},
 			&cli.BoolFlag{Name: "summary", Usage: "print each pair's counts by element and property, then its causes, instead of every line"},
+			&cli.StringFlag{Name: "write-baseline", Usage: "write this run's lines and causes to this JSON file"},
+			&cli.StringFlag{Name: "baseline", Usage: "after the report, print each pair's verdict against a --write-baseline file"},
 		},
 		Action: func(ctx context.Context, cmd *cli.Command) error {
 			root, mf, err := load(cmd)
@@ -32,13 +34,16 @@ func Router(m check.Measurer, s check.Shooter) []*cli.Command {
 				return cli.Exit(err.Error(), check.ExitSetup)
 			}
 			code, err := check.Run(ctx, check.Options{
-				Summary:  cmd.Bool("summary"),
-				Root:     root,
-				Manifest: mf,
-				Pair:     cmd.String("pair"),
-				Width:    int(cmd.Int("width")),
-				Measurer: m,
-				Out:      cmd.Root().Writer,
+				Summary:       cmd.Bool("summary"),
+				Version:       cmd.Root().Version,
+				Baseline:      cmd.String("baseline"),
+				WriteBaseline: cmd.String("write-baseline"),
+				Root:          root,
+				Manifest:      mf,
+				Pair:          cmd.String("pair"),
+				Width:         int(cmd.Int("width")),
+				Measurer:      m,
+				Out:           cmd.Root().Writer,
 			})
 			switch {
 			case err != nil:
