@@ -94,6 +94,15 @@ gate: a passing typecheck does not show the runtime reactivity defects the brows
 Before committing or reporting a reviewed result, follow `references/review-gate.md` for the
 independent review and failure path.
 
+Return contract:
+
+- `reviewed=yes` means the independent review covered the exact commit you return. Any commit after
+  the review voids it: re-run the review on the new HEAD or return `reviewed=no`.
+- When the ticket names an `Acceptance check:`, run it at least three times on the final HEAD. The PR
+  body and the report give the raw output of each run and state the worst one. A figure measured before
+  a later commit is labelled with its commit.
+- A failure called "pre-existing" must name the base commit on which the same failure was observed.
+
 When a fleet dispatch prompt names a `Base:`, the work belongs on the ticket branch
 `issue-<N>/<short-title>`: `<N>` the issue number, `<short-title>` a kebab-case slug of the
 issue title, a few words (`issue-142/stuck-scrape-run`). Dispatch normally creates it; if the
