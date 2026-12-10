@@ -77,7 +77,10 @@ To read a round's result, not just its counts, save the run before the change wi
 `parity check --pair <id> --write-baseline <file>`, then run `parity check --pair <id> --baseline <file>`
 after it. Each pair gets a verdict (`pass`, `progress`, `stalled` or `regressed`) with its line
 totals before and after. A `missing` line that now reports as a mismatch is counted as converted,
-not as a regression. The verdict never changes the exit code.
+not as a regression. The verdict changes the exit code only with `--fail-on-regression`, which
+exits 1 for a regressed pair, a data mismatch or a failing pair the baseline lacks. That flag gates
+CI on an app with known mismatches, so it fails only when the app gets worse. It never closes a
+ticket: a sync PR is done only when `check` passes without it.
 
 Both sides must show the same thing, or every line is noise:
 
