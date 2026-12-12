@@ -50,6 +50,8 @@ ln -sfn "$REPO/githooks/post-merge" "$(git -C "$REPO" rev-parse --path-format=ab
 mkdir -p "$CLAUDE/bin"
 (cd "$REPO/tools/reflect" && go build -ldflags "-X main.library=$REPO" -o "$CLAUDE/bin/reflect" ./cmd/reflect)
 echo "reflect: built $CLAUDE/bin/reflect"
+(cd "$REPO/tools/guard" && go build -o "$CLAUDE/bin/guard" ./cmd/guard)
+echo "guard: built $CLAUDE/bin/guard"
 (cd "$REPO/tools/fleet" && go build -ldflags "-X main.Version=$(git -C "$REPO" describe --tags --always --dirty) -X main.Commit=$(git -C "$REPO" rev-parse --short HEAD) -X main.Date=$(date -u +%Y-%m-%d)" -o "$CLAUDE/bin/fleet" ./cmd/fleet)
 echo "fleet: built $CLAUDE/bin/fleet"
 GOBIN="$CLAUDE/bin" go install github.com/O-Marsters-1997/parity/cmd/parity@latest

@@ -28,7 +28,7 @@
           },
           {
             "type": "command",
-            "command": "~/.claude/hooks/block-branch-switch.sh"
+            "command": "~/.claude/bin/guard branch-switch"
           }
         ]
       }
