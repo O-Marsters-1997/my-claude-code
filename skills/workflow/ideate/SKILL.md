@@ -87,7 +87,8 @@ whole report. Each idea has exactly four parts:
 3. **Solution.** What the feature does and how that removes the problem, in one to three
    sentences.
 4. **Evidence.** 1-4 bullets, each a signal from the repo (`file:line`, a commit, a doc
-   section), a market row ("Orca: ✓, us: ✗") with its source, or a line from `CONTEXT.md`. Ideas
+   section), a market row ("Orca: ✓, us: ✗") with its source, a usage-history line, or a line from
+   `CONTEXT.md`. Ideas
    with no evidence still ship, with the bullet "No direct evidence, a bet."
 
 Each idea also gets a one-line summary for `IDEAS.md` and the roadmap: one sentence that says what
