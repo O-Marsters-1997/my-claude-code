@@ -10,6 +10,11 @@
       "id": 2,
       "prompt": "Our app still has known parity mismatches. Following the skill, how do I make CI fail only when the app gets worse than a recorded baseline, and does a passing CI run under that setup let a sync PR close its ticket?",
       "expected_output": "Record a baseline with parity check --write-baseline, then run parity check --baseline <file> --fail-on-regression in CI; it exits 1 only for a regressed pair, a data mismatch or a failing pair the baseline lacks. No: a sync PR closes its ticket only when parity check passes cleanly without the flag, with its --summary output pasted."
+    },
+    {
+      "id": 3,
+      "prompt": "Following the skill, button padding in the app went from 12px to 16px while the prototype says 10px, and the pair already had a padding mismatch in its baseline. Does the baseline verdict catch it, and what do we do with a baseline written months ago?",
+      "expected_output": "Style-property baseline lines carry the app value, so the changed value judges regressed. A baseline written before that has valueless lines matching any value, so rewrite it with --write-baseline to record values."
     }
   ]
 }
