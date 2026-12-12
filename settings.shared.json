@@ -46,7 +46,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/block-main-edits.sh"
+            "command": "~/.claude/bin/guard main-edits"
           }
         ]
       },
@@ -77,11 +77,11 @@
           },
           {
             "type": "command",
-            "command": "~/.claude/hooks/block-branch-switch.sh"
+            "command": "~/.claude/bin/guard branch-switch"
           },
           {
             "type": "command",
-            "command": "~/.claude/hooks/block-main-pushes.sh"
+            "command": "~/.claude/bin/guard main-pushes"
           }
         ]
       }
