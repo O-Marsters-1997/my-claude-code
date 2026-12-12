@@ -82,6 +82,10 @@ exits 1 for a regressed pair, a data mismatch or a failing pair the baseline lac
 CI on an app with known mismatches, so it fails only when the app gets worse. It never closes a
 ticket: a sync PR is done only when `check` passes without it.
 
+A baseline line for a style property (not `top`, `left`, `width` or `height`) carries the app's value,
+so a style mismatch whose app value changes judges `regressed`. A baseline written before this has
+valueless lines that match any value: rewrite it with `--write-baseline` to record values.
+
 Both sides must show the same thing, or every line is noise:
 
 - **Same data.** A pair's `fixture` command must serve the prototype's own view models, built from
