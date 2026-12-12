@@ -42,6 +42,11 @@ check "push origin HEAD" 2 "$OFF" "git push origin HEAD"
 check "push -u origin only" 2 "$OFF" "git push -u origin"
 check "chained unnamed push" 2 "$OFF" "git commit -m x && git push"
 
+check "quoted main" 2 "$ON" "git push origin 'main'"
+check "delete main" 2 "$ON" "git push origin --delete main"
+check "colon-delete main" 2 "$ON" "git push origin :main"
+check "push --tags origin" 2 "$OFF" "git push --tags origin"
+
 check "push origin feature" 0 "$ON" "git push origin issue-1/foo"
 check "push -u origin feature" 0 "$ON" "git push -u origin feat"
 check "-C push origin branch" 0 "$ON" "git -C $ON push origin feat"

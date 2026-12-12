@@ -21,18 +21,17 @@ protected() {
 }
 
 deny() {
-	printf 'Blocked: %s. Push from the worktree naming the remote and the branch: `git -C <worktree> push origin <branch>` (rules/git-push.md).\n' "$1" >&2
+	printf 'Blocked: %s. Push from the worktree naming the remote and the branch: `git -C <worktree> push origin <branch>`.\n' "$1" >&2
 	exit 2
 }
 
 check_push() {
 	local target=$1
 	shift
-	local pos=() all=0 tags=0 a ref
+	local pos=() all=0 a ref
 	while [ $# -gt 0 ]; do
 		case $1 in
 		--all | --mirror) all=1 ;;
-		--tags) tags=1 ;;
 		--repo | -o | --push-option | --receive-pack | --exec) shift ;;
 		-*) ;;
 		*) pos+=("$1") ;;
@@ -43,10 +42,10 @@ check_push() {
 		protected "$target" && deny "git push --all/--mirror can update main in a protected repo"
 		deny "git push --all/--mirror names no branch"
 	fi
-	[ $tags = 1 ] && [ ${#pos[@]} -le 1 ] && return
 	if [ ${#pos[@]} -lt 2 ]; then deny "git push names no branch"; fi
 	for a in "${pos[@]:1}"; do
 		[ "$a" = HEAD ] && deny "git push origin HEAD names no branch"
+		a=${a//[\'\"]/}
 		ref=${a#+}
 		ref=${ref##*:}
 		ref=${ref#refs/heads/}
