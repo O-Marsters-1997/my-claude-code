@@ -9,7 +9,7 @@
       "expected_output": "A short scan report showing no artifacts are present, with a recommendation of to-prd because the user arrived with a feature they want to build. The absence of an ideate report or approach doc must not divert them into ideation.",
       "files": [],
       "assertions": [
-        {"text": "The scan checks for all six artifacts: ideate report (./ideas/reports/*-ideate.md), approach doc (./docs/approach.md), roadmap (./ideas/roadmap.html), PRD (./docs/prd-*.md or a gh issue titled [PRD]), plan file (./docs/plans/*.md), and tickets (non-PRD gh issues)"},
+        {"text": "The scan checks for all six artifacts: ideate report (./ideas/reports/*-ideate.*), approach doc (./docs/approach.md), roadmap (./ideas/roadmap.html), PRD (./docs/prd-*.md or a gh issue titled [PRD]), plan file (./docs/plans/*.md), and tickets (non-PRD gh issues)"},
         {"text": "The report states that none of the artifacts were found"},
         {"text": "The report recommends exactly one skill, and it is to-prd — the user said they want to add a feature, so they are not asking to ideate"},
         {"text": "The report does NOT tell the user to run ideate, chat-to-approach, or to-roadmap first in order to fill in missing upstream artifacts"},

@@ -54,8 +54,8 @@ flowchart TD
   end
 
   subgraph PORTFOLIO["PORTFOLIO LEVEL · many features at once"]
-    report[/"ideas/reports/…-ideate.md"/]
-    ctx[/"ideas/CONTEXT.md<br/>## Accepted ideas"/]
+    report[/"ideas/reports/…-ideate.html"/]
+    ctx[/"ideas/IDEAS.md<br/>## Accepted"/]
     appr[/"docs/approach.md<br/>alignment"/]
     roadmap["to-roadmap"]
     board[/"roadmap.html<br/>Now · Next · Later"/]
@@ -72,8 +72,8 @@ flowchart TD
     track["ticket-tracker"]
   end
 
-  ideate --> report
-  ideate --> ctx --> roadmap --> board
+  ideate --> report -->|"tick, Copy prompt"| roadmap
+  ctx --> roadmap --> board
   chat --> appr --> roadmap
   capture --> ctx
   board -->|"pick ONE card"| prd
@@ -126,10 +126,10 @@ iterated on alone as well as in sequence.
 | Skill | Level | Takes | Produces |
 |---|---|---|---|
 | `artifact-scan` | none | nothing | a report and one routing recommendation (also the preflight routine) |
-| `ideate` | portfolio | the codebase | `./ideas/reports/YYYY-MM-DD-ideate.md`, `./ideas/CONTEXT.md` with `## Accepted ideas` |
+| `ideate` | portfolio | the codebase | `./ideas/reports/YYYY-MM-DD-ideate.html`, `./ideas/IDEAS.md`, `./ideas/market/` |
 | `chat-to-approach` | portfolio | a pasted conversation | `./docs/approach.md` |
-| `capture-idea` | portfolio | one ad-hoc idea | a line in `## Accepted ideas` in `./ideas/CONTEXT.md` |
-| `to-roadmap` | portfolio | `./docs/approach.md`, `## Accepted ideas`, or a user list | `./ideas/roadmap.html` |
+| `capture-idea` | portfolio | one ad-hoc idea | a line in `## Accepted` in `./ideas/IDEAS.md` |
+| `to-roadmap` | portfolio | `./docs/approach.md`, `## Accepted` in `IDEAS.md`, ticked report ideas, or a user list | `./ideas/roadmap.html` |
 | `to-prd` | feature | anything above, or an interview | `./docs/prds/<feature>.md`, and a GitHub issue only if requested |
 | `to-plan` | feature | a PRD | `./docs/plans/<feature>.md`: usage examples and signatures per slice |
 | `to-tickets` | feature | a PRD, or an approved plan | GitHub issues, plus command-centre `[[task]]` blocks (or a treepad Batch Manifest when command-centre is absent) and `seams[]` |

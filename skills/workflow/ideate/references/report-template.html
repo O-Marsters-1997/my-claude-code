@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ideas for {{PROJECT}} · {{DATE}}</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #fff; --ink: #1d1b18; --muted: #6b665e; --line: #e4e0d8;
+    --accent: #2f6f4f; --accent-soft: #e5f0ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161513; --card: #1f1e1b; --ink: #ece9e2; --muted: #9a958b; --line: #34312c;
+      --accent: #7cc39b; --accent-soft: #23332a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 20px 120px; }
+  header h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .meta a { color: inherit; }
+  h2 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+    margin: 44px 0 12px;
+  }
+  .idea {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 18px 20px; margin-bottom: 12px; transition: border-color .15s, background .15s;
+  }
+  .idea.picked { border-color: var(--accent); background: var(--accent-soft); }
+  .idea label { display: flex; gap: 12px; align-items: baseline; cursor: pointer; }
+  .idea input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; translate: 0 3px; }
+  .num { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 1.5em; }
+  .idea h3 { font-size: 18px; margin: 0; }
+  .idea p { margin: 10px 0 0 48px; }
+  .idea p b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  details { margin: 12px 0 0 48px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  details ul { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .bar {
+    position: fixed; inset: auto 0 0 0; background: var(--card); border-top: 1px solid var(--line);
+    display: flex; justify-content: center; gap: 16px; align-items: center; padding: 12px;
+  }
+  .bar button {
+    font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 8px 16px;
+    background: var(--accent); color: var(--card); cursor: pointer;
+  }
+  .bar button:disabled { opacity: .4; cursor: default; }
+  #status { color: var(--muted); font-size: 14px; min-width: 6em; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Ideas for {{PROJECT}}</h1>
+    <div class="meta">
+      {{DATE}} · {{COUNT}} ideas ·
+      <a href="../CONTEXT.md">Context</a> · <a href="../IDEAS.md">All ideas</a> ·
+      <a href="../market/market.md">Market</a>
+    </div>
+  </header>
+
+  <section>
+    <h2>{{THEME}}</h2>
+
+    <article class="idea" data-line="- [{{DATE}}] {{TITLE}} — {{ONE_SENTENCE_SUMMARY}}">
+      <label><input type="checkbox" value="{{N}}"><span class="num">{{N}}</span><h3>{{TITLE}}</h3></label>
+      <p><b>Problem</b>{{PROBLEM}}</p>
+      <p><b>Solution</b>{{SOLUTION}}</p>
+      <details>
+        <summary>Evidence</summary>
+        <ul>
+          <li>{{EVIDENCE}}</li>
+        </ul>
+      </details>
+    </article>
+  </section>
+</main>
+
+<div class="bar">
+  <span id="count">0 selected</span>
+  <button id="copy" disabled>Copy prompt</button>
+  <span id="status"></span>
+</div>
+
+<script>
+  const key = "ideate:" + location.pathname;
+  const file = location.pathname.split("/").pop();
+  const boxes = [...document.querySelectorAll(".idea input")];
+  const copy = document.getElementById("copy");
+  const saved = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+
+  function picked() { return boxes.filter((b) => b.checked); }
+
+  function update() {
+    const on = picked();
+    boxes.forEach((b) => b.closest(".idea").classList.toggle("picked", b.checked));
+    localStorage.setItem(key, JSON.stringify(on.map((b) => b.value)));
+    document.getElementById("count").textContent = on.length + " selected";
+    copy.disabled = on.length === 0;
+  }
+
+  boxes.forEach((b) => {
+    b.checked = saved.has(b.value);
+    b.addEventListener("change", update);
+  });
+  update();
+
+  copy.addEventListener("click", async () => {
+    const lines = picked().map((b) => b.closest(".idea").dataset.line);
+    const prompt =
+      "/to-roadmap Accept these ideas from ideas/reports/" + file +
+      ": move each line from ## Proposed to ## Accepted in ./ideas/IDEAS.md" +
+      " (append it if it isn't there), then build the board.\n\n" + lines.join("\n");
+    try {
+      await navigator.clipboard.writeText(prompt);
+    } catch {
+      const area = Object.assign(document.createElement("textarea"), { value: prompt });
+      document.body.append(area);
+      area.select();
+      document.execCommand("copy");
+      area.remove();
+    }
+    document.getElementById("status").textContent = "Copied";
+    setTimeout(() => (document.getElementById("status").textContent = ""), 2000);
+  });
+</script>
+</body>
+</html>
