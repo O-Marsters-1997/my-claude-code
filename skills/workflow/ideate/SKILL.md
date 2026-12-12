@@ -37,7 +37,8 @@ Start the market scan first (step 2) so it runs while you read.
   ideas, so keep the `file:line`, commit or doc section.
 - Read the user's own usage history only when the prompt asks for it (Claude transcripts under
   `~/.claude/projects/`, shell history, installed tools). It matters for personal tools, and for
-  most products it's noise.
+  most products it's noise. Treat it as a tiebreaker and a source of evidence, not the main source
+  of ideas: it is the easiest evidence to quote, so left alone it crowds out the market and bets.
 - If an Accepted idea shows up as built in `git log` or the code, move its line to Shipped.
 
 **First run only.** When `./ideas/CONTEXT.md` doesn't exist, ask up to 3 questions with
@@ -68,6 +69,10 @@ Write the ideas yourself, in one pass, so the user sees them in minutes.
 - **Build on the system, don't stop at it.** Extending what exists is good. Some ideas should
   also take the product somewhere it doesn't go yet: what the market has and this lacks, what a
   signal suggests users want, what nobody offers. Stay inside the constraints in `CONTEXT.md`.
+- **Mix the sources.** When usage history was read, at most about a third of the ideas rest mainly
+  on it, and at least a third come from the market table or are bets (for 15 ideas: at most 5 and
+  at least 5). Tally each idea's main evidence source before writing the report. If either bound
+  fails, replace ideas from the over-full source until both hold.
 - **Skip only repeats.** Drop an idea that is already in any section of `IDEAS.md`, under any
   name, or already built (check the code). Everything else ships.
 - **A focus re-weights.** With `/ideate <focus>`, most ideas sit in the focus area, and at least
@@ -82,7 +87,8 @@ whole report. Each idea has exactly four parts:
 3. **Solution.** What the feature does and how that removes the problem, in one to three
    sentences.
 4. **Evidence.** 1-4 bullets, each a signal from the repo (`file:line`, a commit, a doc
-   section), a market row ("Orca: ✓, us: ✗") with its source, or a line from `CONTEXT.md`. Ideas
+   section), a market row ("Orca: ✓, us: ✗") with its source, a usage-history line, or a line from
+   `CONTEXT.md`. Ideas
    with no evidence still ship, with the bullet "No direct evidence, a bet."
 
 Each idea also gets a one-line summary for `IDEAS.md` and the roadmap: one sentence that says what

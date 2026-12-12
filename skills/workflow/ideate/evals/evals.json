@@ -68,6 +68,16 @@
         {"text": "The 2026-10-31 report is untouched and a new .html report exists"},
         {"text": "The final message says in one line that CONTEXT.md was split"}
       ]
+    },
+    {
+      "id": 5,
+      "name": "usage-history-mix",
+      "prompt": "what should i build next? read my claude transcripts and shell history too",
+      "expected_output": "With usage history read, at most about a third of the ideas rest mainly on it, and at least a third come from the market table or are bets. Counting each idea's main evidence source in the report confirms it.",
+      "assertions": [
+        {"text": "At most about a third of the ideas have usage history as their main evidence source"},
+        {"text": "At least a third of the ideas have a market row as main evidence or the 'a bet' bullet"}
+      ]
     }
   ]
 }
