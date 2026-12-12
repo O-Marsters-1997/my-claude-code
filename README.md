@@ -37,7 +37,7 @@ done
 | Skill | Level | Takes | Produces |
 |---|---|---|---|
 | `artifact-scan` | — | nothing | a report + one routing recommendation |
-| `ideate` | portfolio | the codebase | `./ideas/reports/YYYY-MM-DD-ideate.md` |
+| `ideate` | portfolio | the codebase | `./ideas/reports/YYYY-MM-DD-ideate.html`, `./ideas/IDEAS.md` |
 | `chat-to-approach` | portfolio | a pasted conversation | `./docs/approach.md` |
 | `to-roadmap` | portfolio | `./docs/approach.md` | `./ideas/roadmap.html` (cards are features) |
 | `to-prd` | feature | one feature | `./docs/prd-<feature>.md` + a `[PRD]` issue |

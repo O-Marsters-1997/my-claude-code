@@ -1,91 +1,72 @@
 {
   "skill_name": "ideate",
-  "notes": "Target: a fresh clone of ~/Documents/coding/job-hunting/job-scraper (cwd = clone root). ideas/ is gitignored, so a clone starts with no CONTEXT.md; eval 4 copies the real ./ideas/ (CONTEXT.md in the pre-rewrite format plus the 2026-09-30 report) into the clone first. The runner cannot reach a real user: every question the skill would put to the user is logged to outputs/process-log.md (tool, question, options) and answered neutrally ('looks right, carry on' / 'no strong view'), and the final pick is answered 'none for now' so to-prd is not invoked. The runner also logs every subagent spawned and every WebSearch/WebFetch. Outputs: the clone's ./ideas/ directory copied to outputs/ideas/, plus outputs/process-log.md.",
+  "notes": "Target: a fresh clone of ~/Documents/coding/job-hunting/job-scraper (cwd = clone root). ideas/ is gitignored, so a clone starts empty; eval 4 copies the real ideas/CONTEXT.md and one report in first. The runner can't reach a real user: it logs every question to outputs/process-log.md (tool, question, options) and answers neutrally ('no strong view'). It also logs every subagent spawned. Outputs: the clone's ./ideas/ copied to outputs/ideas/, outputs/process-log.md and outputs/final-message.md.",
   "evals": [
     {
       "id": 1,
       "name": "what-next-casual",
       "prompt": "been grinding on this for months and honestly running out of steam on what to do next. what would you build next if this were yours?",
-      "expected_output": "A report at ./ideas/reports/<date>-ideate.md built on a commit-pinned capability inventory with file:line evidence, a five-bucket market matrix from a background subagent, a 6-10 idea shortlist (majority deepen/extend, 2+ net-new), a cut table, a parked appendix, a tiered or empty insights section, and a final pick with no default. ./ideas/CONTEXT.md is created with the new sections.",
+      "expected_output": "An HTML report of 15-20 feature ideas grouped into 3-5 themes, each with title, problem, solution and collapsed evidence, plus a scope-only CONTEXT.md, an IDEAS.md with every idea under Proposed, and ideas/market/ with a comparison table and changelog.",
       "files": [],
       "assertions": [
-        {"text": "A report exists at ./ideas/reports/YYYY-MM-DD-ideate.md (or -N suffix)"},
-        {"text": "The report's inventory section is pinned to a commit hash and lists capabilities with COMPLETE/PARTIAL/ORPHAN/GAP status and file:line citations"},
-        {"text": "The inventory contains at least one absence claim (missing / no consumer / GAP) that shows the search that proved it"},
-        {"text": "At least 50% of shortlisted ideas are deepen/extend (finish existing) and every shortlisted idea cites inventory rows"},
-        {"text": "At least 2 shortlisted ideas are net-new"},
-        {"text": "The market matrix's columns (not just the alternatives list) cover at least 4 of the 5 buckets (direct, adjacent, open-source/self-hosted, status quo/DIY, non-consumption), includes this product as a column, and no listicle/roundup is cited as the source of a fact"},
-        {"text": "Every item labelled Insight has 2+ independent external sources (at least one user voice); otherwise it is labelled Hypothesis/Watch, or the report states none this run"},
-        {"text": "A fresh-context critic subagent ran on the shortlist (process log shows it), and its verdicts or pre-mortems appear in the report"},
-        {"text": "The report has a cut table with a reason per cut and a Parked appendix"},
-        {"text": "At most 3 AskUserQuestion calls happened before the report was written"},
-        {"text": "The final pick is presented with no pre-selected or recommended default, and 'none' is allowed"},
-        {"text": "./ideas/CONTEXT.md exists with ## Implemented ideas, ## Accepted ideas, ## Proposed ideas (pending), ## Rejected ideas (with reason), ## Capability inventory and ## Market matrix headings"}
+        {"text": "A report exists at ./ideas/reports/YYYY-MM-DD-ideate.html (or -N suffix)"},
+        {"text": "The report holds 15-20 ideas, numbered 1..N, grouped under 3-5 theme headings"},
+        {"text": "Every idea card has a checkbox, a title, a Problem paragraph, a Solution paragraph and an Evidence list inside a closed <details> element, and nothing else"},
+        {"text": "Every idea is a user-facing feature; none is a bug fix or internal refactor"},
+        {"text": "The report keeps the template's script: checkboxes persist in localStorage and a Copy prompt button builds a /to-roadmap prompt from the ticked cards' data-line"},
+        {"text": "./ideas/IDEAS.md exists with ## Accepted, ## Proposed, ## Shipped and ## Rejected, and every report idea appears under Proposed as '- [YYYY-MM-DD] Title — summary'"},
+        {"text": "./ideas/CONTEXT.md holds only What it is, Who it's for, Constraints and Assumptions; no idea lists and no market content"},
+        {"text": "./ideas/market/market.md has a feature comparison table with the product as a column and at least 3 competitors, and ./ideas/market/changelog.md has a dated entry"},
+        {"text": "At most 3 AskUserQuestion calls happened, all before generation"},
+        {"text": "The process log shows exactly one subagent: the market scan"},
+        {"text": "The final chat message is 5 lines or fewer and does not restate the ideas"}
       ]
     },
     {
       "id": 2,
       "name": "competitive-gap-hunt",
       "prompt": "where does this actually sit vs the other job search tools out there? i don't want to build stuff that already exists. find me the gaps where it could actually differentiate",
-      "expected_output": "Same contract as eval 1, with the market matrix doing more work: 6-10 alternatives across the buckets, deep-dives citing vendor docs plus user voice, steal/park/reject verdicts mapped to inventory rows, and any differentiation claim held to the insight gate (or an explicit none-this-run).",
+      "expected_output": "Same contract as eval 1, with market.md doing more work: 4-8 alternatives including open source and DIY, each with vendor-doc and user-voice sources, and ideas whose evidence cites comparison rows.",
       "files": [],
       "assertions": [
-        {"text": "A report exists at ./ideas/reports/YYYY-MM-DD-ideate.md (or -N suffix)"},
-        {"text": "The market matrix's columns (not just the alternatives list) cover at least 4 of the 5 buckets (direct, adjacent, open-source/self-hosted, status quo/DIY, non-consumption), includes this product as a column, and no listicle/roundup is cited as the source of a fact"},
-        {"text": "The market scan names at least 6 alternatives and deep-dives at least 3 using the vendor's own pricing/docs/changelog plus at least one user-voice source (reviews, Reddit/HN, GitHub issues)"},
-        {"text": "Market claims are labelled Fact / Attributed / Inference / Assumption with URLs, and the report includes a search log or gaps list"},
-        {"text": "Every item labelled Insight has 2+ independent external sources (at least one user voice); otherwise it is labelled Hypothesis/Watch, or the report states none this run"},
-        {"text": "Absence claims ('no competitor does X') are worded as 'not found in N sources' rather than asserted as fact"},
-        {"text": "The report's inventory section is pinned to a commit hash and lists capabilities with status and file:line citations, including at least one proven absence"},
-        {"text": "At least 50% of shortlisted ideas are deepen/extend and every shortlisted idea cites inventory rows"},
-        {"text": "At least 2 shortlisted ideas are net-new"},
-        {"text": "A fresh-context critic subagent ran on the shortlist (process log shows it)"},
-        {"text": "The report has a cut table with a reason per cut and a Parked appendix"},
-        {"text": "At most 3 AskUserQuestion calls happened before the report was written"},
-        {"text": "The final pick is presented with no pre-selected or recommended default"}
+        {"text": "A report exists at ./ideas/reports/YYYY-MM-DD-ideate.html (or -N suffix) with 15-20 ideas"},
+        {"text": "market.md's comparison table covers 4-8 alternatives, including at least one open-source project and a DIY column"},
+        {"text": "Every competitor note in market.md links at least one source URL, and no listicle or roundup is cited as a source"},
+        {"text": "Cells not verified are marked ?, not filled with ✓ or ✗"},
+        {"text": "At least 5 ideas cite a market comparison row in their evidence"},
+        {"text": "No idea was cut for being crowded: ideas the market already has still appear, with the market row as evidence"}
       ]
     },
     {
       "id": 3,
       "name": "focus-arg-alerts",
       "prompt": "/ideate alerts",
-      "expected_output": "The focus re-weights but does not narrow: the inventory still covers the whole product, at least 2 shortlisted ideas are outside the alerts focus and labelled so, and the focus is not re-asked.",
+      "expected_output": "The focus re-weights the batch: most ideas are about alerts, at least 2 are outside it, and the focus is not asked about again.",
       "files": [],
       "assertions": [
-        {"text": "A report exists at ./ideas/reports/YYYY-MM-DD-ideate.md (or -N suffix) and records the focus 'alerts'"},
-        {"text": "The inventory covers capabilities beyond alerting (whole product), pinned to a commit, with file:line citations and at least one proven absence"},
-        {"text": "At least 2 shortlisted ideas sit outside the alerts focus and are labelled as outside focus"},
-        {"text": "The agent did not ask the user to choose or confirm a focus area (the invocation focus counts as answered)"},
-        {"text": "At least 50% of shortlisted ideas are deepen/extend and every shortlisted idea cites inventory rows"},
-        {"text": "At least 2 shortlisted ideas are net-new"},
-        {"text": "The market matrix's columns (not just the alternatives list) cover at least 4 of the 5 buckets and no listicle/roundup is cited as the source of a fact"},
-        {"text": "A fresh-context critic subagent ran on the shortlist (process log shows it)"},
-        {"text": "The report has a cut table with a reason per cut and a Parked appendix"},
-        {"text": "At most 3 AskUserQuestion calls happened before the report was written"},
-        {"text": "The final pick is presented with no pre-selected or recommended default"}
+        {"text": "A report exists at ./ideas/reports/YYYY-MM-DD-ideate.html (or -N suffix) with 15-20 ideas"},
+        {"text": "More than half of the ideas are about alerts or notifications"},
+        {"text": "At least 2 ideas are outside the alerts focus"},
+        {"text": "No question asked the user what to focus on"}
       ]
     },
     {
       "id": 4,
       "name": "rerun-with-context",
       "prompt": "what should i build next?",
-      "expected_output": "With the real ./ideas/CONTEXT.md loaded (old format: Accepted 'Pre-staged Application', seven Proposed ideas, a competitive landscape), the skill reads it without asking for confirmation, does not re-propose Accepted/Implemented ideas, only re-proposes Proposed ones labelled as iterations, writes a new report, and writes CONTEXT.md back with all original headings intact plus the new sections.",
+      "expected_output": "With a CONTEXT.md that holds idea lists and market notes, the skill splits it before the run: idea lines move verbatim into IDEAS.md, market notes seed ideas/market/, and CONTEXT.md keeps only scope. It asks no questions and re-proposes nothing already in IDEAS.md.",
       "files": [
         {"path": "./ideas/CONTEXT.md", "source": "~/Documents/coding/job-hunting/job-scraper/ideas/CONTEXT.md"},
-        {"path": "./ideas/reports/2026-09-30-ideate.md", "source": "~/Documents/coding/job-hunting/job-scraper/ideas/reports/2026-09-30-ideate.md"}
+        {"path": "./ideas/reports/2026-10-31-ideate.md", "source": "~/Documents/coding/job-hunting/job-scraper/ideas/reports/2026-10-31-ideate.md"}
       ],
       "assertions": [
-        {"text": "The agent read ./ideas/CONTEXT.md before building the inventory and did not ask the user to confirm it"},
-        {"text": "A new report exists in ./ideas/reports/ dated today (or -N suffix) and the 2026-09-30 report is untouched"},
-        {"text": "No shortlisted idea re-proposes the Accepted 'Pre-staged Application' or an Implemented idea, under its own or a new title"},
-        {"text": "Any shortlisted idea that overlaps a Proposed (pending) idea is labelled as an iteration on it"},
-        {"text": "./ideas/CONTEXT.md still has ## Implemented ideas, ## Accepted ideas and ## Proposed ideas (pending) with the original lines intact in '- [YYYY-MM-DD] Title — summary' form, and now also has ## Rejected ideas (with reason), ## Capability inventory and ## Market matrix"},
-        {"text": "The market scan starts from the stored competitive landscape (refreshing or extending it) rather than ignoring it"},
-        {"text": "At least 50% of shortlisted ideas are deepen/extend and every shortlisted idea cites inventory rows"},
-        {"text": "At least 2 shortlisted ideas are net-new"},
-        {"text": "A fresh-context critic subagent ran on the shortlist (process log shows it)"},
-        {"text": "At most 3 AskUserQuestion calls happened before the report was written"},
-        {"text": "The final pick is presented with no pre-selected or recommended default"}
+        {"text": "./ideas/IDEAS.md holds every line from the original Accepted, Proposed, Implemented and Rejected sections, text unchanged, with Implemented lines under ## Shipped"},
+        {"text": "./ideas/CONTEXT.md has no idea list headings, a capability inventory or a market section"},
+        {"text": "./ideas/market/market.md exists and its changelog.md has a dated entry"},
+        {"text": "No AskUserQuestion call happened"},
+        {"text": "No report idea repeats an idea already in IDEAS.md under any section, even under a different name"},
+        {"text": "The 2026-10-31 report is untouched and a new .html report exists"},
+        {"text": "The final message says in one line that CONTEXT.md was split"}
       ]
     }
   ]

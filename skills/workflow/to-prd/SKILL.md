@@ -41,7 +41,7 @@ Build order, tracer bullets, module boundaries and per-file design stay out: the
 Before asking a question, skip it if one of these already answers it:
 
 1. **The conversation.**
-2. **On-disk priors** — `./docs/approach.md` and `./ideas/reports/*-ideate.md` (use `artifact-scan`
+2. **On-disk priors** — `./docs/approach.md` and `./ideas/reports/*-ideate.*` (use `artifact-scan`
    to locate them if installed, else `ls`). Confirm and grill deltas only.
 
 Priors are accelerants, not prerequisites: with none, run the full interview. They are portfolio

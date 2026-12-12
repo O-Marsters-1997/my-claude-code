@@ -40,7 +40,7 @@ An earlier artifact being absent is not a problem to solve — it is usually a d
 
 | Artifact         | Level     | How to detect it                                       | Skill that produces it |
 |------------------|-----------|--------------------------------------------------------|------------------------|
-| ideate report    | portfolio | `ls ./ideas/reports/*-ideate.md`                       | `ideate`               |
+| ideate report    | portfolio | `ls ./ideas/reports/*-ideate.*`                        | `ideate`               |
 | approach doc     | portfolio | `test -f ./docs/approach.md`                           | `chat-to-approach`     |
 | roadmap board    | portfolio | `test -f ./ideas/roadmap.html`                               | `to-roadmap`           |
 | PRD              | feature   | `ls ./docs/prd-*.md` and `gh issue list` for `[PRD]`   | `to-prd`               |
@@ -54,7 +54,7 @@ mid-spine; it does not mean "the plan stage is done". Report counts and names, n
 
 1. **Scan local files** in one pass:
    ```bash
-   ls ./ideas/reports/*-ideate.md ./docs/approach.md ./ideas/roadmap.html \
+   ls ./ideas/reports/*-ideate.* ./docs/approach.md ./ideas/roadmap.html \
       ./docs/prd-*.md ./docs/plans/*.md 2>/dev/null
    ```
 2. **Scan GitHub issues** once, then split by title:

@@ -4,8 +4,8 @@ description: >
   Prioritises settled features into a Now / Next / Later kanban board, rendered as a
   self-contained ./ideas/roadmap.html. Each card is a feature, not a ticket — one card later becomes
   several tickets via /to-prd -> /to-plan -> /to-tickets. Boards the features in
-  ./docs/approach.md, or the "## Accepted ideas" in ./ideas/CONTEXT.md when there is no approach
-  doc. The approach doc is settled truth: this assigns tiers and reasons about ordering, it
+  ./docs/approach.md, or "## Accepted" in ./ideas/IDEAS.md when there is no approach doc, after
+  moving any ideas ticked in an ideate report into Accepted. The approach doc is settled truth: this assigns tiers and reasons about ordering, it
   never re-litigates what was decided.
 disable-model-invocation: true
 ---
@@ -35,7 +35,7 @@ runs of `to-prd → to-plan → to-tickets`, each producing its own several tick
 **Never send the user backwards.** A missing upstream artifact is written inline or offered, never a
 reason to stop and run another skill first. The one hard gate is an approved plan.
 
-Board from `./docs/approach.md`, from `## Accepted ideas` in `./ideas/CONTEXT.md`, or from a short
+Board from `./docs/approach.md`, from `## Accepted` in `./ideas/IDEAS.md`, or from a short
 list the user gives you. The one thing this skill will not do
 is build a roadmap by parsing a raw conversation — `chat-to-approach` owns that (see Phase 0).
 
@@ -57,11 +57,14 @@ treating every item as already agreed:
 - Principles → use to inform tier suggestions (e.g. "ship weekly" → fewer Now items)
 - Open questions → carry forward verbatim into the Open Questions section
 
-**2. `## Accepted ideas` in `./ideas/CONTEXT.md`** — the ideas the user has decided to build,
-whether `ideate` promoted them or they were hand-added. One line each, one card each. Accepting is
-the selection, so board the whole section rather than asking which of them to include.
+**2. `## Accepted` in `./ideas/IDEAS.md`** — the ideas the user has decided to build, whether
+ticked in an `ideate` report or added with `capture-idea`. One line each, one card each. Accepting
+is the selection, so board the whole section rather than asking which of them to include.
 
-Do not modify either file.
+**Ticked ideas.** When the arguments list idea lines to accept (the prompt an `ideate` report's
+Copy prompt button builds), move each line verbatim from `## Proposed` to `## Accepted` in
+`./ideas/IDEAS.md` before loading. Append it to Accepted if it isn't in Proposed. That is the only
+write this skill makes to either source.
 
 **If both exist**, the approach doc wins: it has been grilled, and it carries the constraints,
 principles and open questions a bare idea list doesn't.
@@ -162,7 +165,7 @@ don't repeat the roadmap verbatim.
 - How many features are on the board and how they're distributed (N Now / N Next / N Later)
 - How many open questions were flagged
 - Which source was used, left unmodified — to change what's on the board, edit the source
-  (`chat-to-approach` for the approach doc, or the `## Accepted ideas` list directly) and re-run
+  (`chat-to-approach` for the approach doc, or `## Accepted` in `./ideas/IDEAS.md` directly) and re-run
 - The next step: pick one card and run `to-prd` on it. Each card is its own pass down the spine.
 
 When finished, ask: 'Would you like to log feedback? (yes/no)'. If yes, invoke skill-feedback-collector passing this skill's name and path.
