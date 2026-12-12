@@ -154,6 +154,16 @@ out when nothing stands out.
 One `Closes #<N>` line per ticket the PR resolves, so GitHub closes them on
 merge. A bundle covering several tickets repeats the line for each.
 
+## Starting from main
+
+If `git branch --show-current` prints `main` in the primary checkout, move the
+work off it before opening the PR, so local `main` ends clean:
+
+- **Uncommitted changes:** `git stash -u`, then `tp new <branch> --base origin/main --current`,
+  and `git stash pop` inside the new worktree.
+- **Commits already on local `main`:** `tp new <branch> --base main --current` carries them, push that
+  branch, then in the primary checkout run `git reset --keep origin/main`.
+
 ## Opening the PR
 
 1. Match the title to the repo's recent convention
