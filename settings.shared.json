@@ -78,6 +78,10 @@
           {
             "type": "command",
             "command": "~/.claude/hooks/block-branch-switch.sh"
+          },
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/block-main-pushes.sh"
           }
         ]
       }
