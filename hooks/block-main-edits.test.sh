@@ -11,6 +11,7 @@ git init -q -b main "$MAIN"
 git -C "$MAIN" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
 git -C "$MAIN" worktree add -q "$LINKED" -b other
 git -C "$MAIN" branch feat
+printf '.claude/*\n' >"$MAIN/.gitignore"
 
 mkdir "$TMP/bin-true" "$TMP/bin-false"
 printf '#!/bin/sh\necho true\n' >"$TMP/bin-true/tp"
@@ -32,6 +33,7 @@ check() {
 
 check "edit on main" 2 "$TMP/bin-true" "$MAIN/a.go"
 check "new file in new dir on main" 2 "$TMP/bin-true" "$MAIN/new/dir/a.go"
+check "gitignored file on main" 0 "$TMP/bin-true" "$MAIN/.claude/handoffs/a.md"
 check "linked worktree" 0 "$TMP/bin-true" "$LINKED/a.go"
 git -C "$MAIN" switch -q feat
 check "other branch" 0 "$TMP/bin-true" "$MAIN/a.go"
