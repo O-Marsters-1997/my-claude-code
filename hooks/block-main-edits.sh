@@ -16,6 +16,8 @@ gc=$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null
 branch=$(git -C "$dir" branch --show-current 2>/dev/null)
 case $branch in main | master) ;; *) exit 0 ;; esac
 
+git -C "$dir" check-ignore -q -- "$file" 2>/dev/null && exit 0
+
 [ "$(cd "$dir" && tp config get guard.protect_main 2>/dev/null)" = true ] || exit 0
 [ -z "$(find "$gd/claude-main-ok" -mmin -60 2>/dev/null)" ] || exit 0
 
