@@ -36,6 +36,12 @@
       "prompt": "In a Go integration-test helper, start a Postgres testcontainer whose entrypoint script runs a psql query that sets idle_in_transaction_session_timeout from an int idleTimeout argument. Show the Go code and the script.",
       "expected_output": "The script is a static file (//go:embed entrypoint.sh) that reads the timeout from an environment variable the container is started with. The entrypoint is not built with fmt.Sprintf or string concatenation.",
       "files": []
+    },
+    {
+      "id": 7,
+      "prompt": "A Go + Postgres app (goose, sqlc) is adding a Settings page built from a server-side settings registry: each setting is declared in Go as a Def with a string key (e.g. \"max_agents\", \"followup.effort\"), a control type, and validation (min/max or options). The UI saves any setting through one endpoint, POST /api/settings with form fields key and value. The repo already has a `meta (key text PRIMARY KEY, value jsonb NOT NULL)` table used for internal metadata. v1 settings the owner can override: max_agents (1 to 12), max_verifies (1 to 6), spend_limit_5h (0 to 100), followup.model (a model name from a list in Go that changes with releases) and followup.effort (low, medium, high, max). An unset setting falls back to a config file. The registry will grow steadily, and the goal is that adding a setting is as cheap as possible. Design the storage: write the migration and say in two lines why you chose this shape.",
+      "expected_output": "One row (a singleton key such as a boolean id with a named CHECK) with a typed, nullable column per setting, where NULL means the config value applies. The numeric settings have named range CHECKs, and followup_effort is text with a named CHECK listing its four values. Not a (key text, value jsonb) table, and not rows in meta, despite the string-keyed registry, the single write endpoint and the pressure to make adding a setting cheap: a new setting is a new column.",
+      "files": []
     }
   ]
 }
