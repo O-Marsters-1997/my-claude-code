@@ -11,6 +11,8 @@ If the question is about logic/state rather than what something looks like — w
 - "Try a different layout for the settings screen."
 - Any time the user would otherwise spend a day picking between three vague mockups in their head.
 
+If the project has a linked design prototype (see [SKILL.md](SKILL.md#linked-design-prototype)), build the variants there instead of in the app; that section replaces sub-shapes A and B and step 6.
+
 ## Two sub-shapes — strongly prefer sub-shape A
 
 A UI prototype is much easier to judge when it's **butting up against the rest of the app** — real header, real sidebar, real data, real density. A throwaway route on its own is a vacuum: every variant looks fine in isolation. Default to sub-shape A whenever there's a plausible existing page to host the variants. Only reach for sub-shape B if the prototype genuinely has no nearby home.
