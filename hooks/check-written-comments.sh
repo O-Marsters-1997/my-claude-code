@@ -42,7 +42,7 @@ esac
 # formatter, build or codegen does, matching comments.md. Suppressions
 # (@ts-ignore, eslint-disable, # type: ignore, //nolint) are debt and stay in
 # scope. `-- name:` is a sqlc query directive.
-DIRECTIVES='^[[:space:]]*((//|#|--)[[:space:]]*(go:|\+build|prettier-ignore|fmt:|-\*-|syntax=|escape=|name:)|/\*[[:space:]]*prettier-ignore|<!--[[:space:]]*prettier-ignore|#!|//[[:space:]]*@vitest-environment|//[[:space:]]*@jsx)'
+DIRECTIVES='^[[:space:]]*((//|#|--)[[:space:]]*(go:|\+build|prettier-ignore|fmt:|-\*-|syntax=|escape=|name:|\+goose)|/\*[[:space:]]*prettier-ignore|<!--[[:space:]]*prettier-ignore|#!|//[[:space:]]*@vitest-environment|//[[:space:]]*@jsx)'
 NOTICES='(Copyright|SPDX-License-Identifier|[Ll]icen[sc]e|https?://)'
 
 case $(jq -r '.tool_name' <<<"$INPUT") in
