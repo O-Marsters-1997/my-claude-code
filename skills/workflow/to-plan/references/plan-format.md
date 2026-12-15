@@ -24,6 +24,7 @@ dependent work, never a quiet edit.
 ## Phase 1: <PRD slice name>
 
 Journeys: J1, J2
+Design: <prototype file> → <screen or state, and how to reach it>   (omit when the phase renders nothing new)
 
 **Glossary**
 
@@ -64,3 +65,6 @@ Rules:
 - Omit **Glossary**, **New** or **Modified** in a phase when it has none.
 - Every definition appears in exactly one phase. Nothing references a definition from a later phase.
 - Omit `### PRD drift` when nothing drifted.
+- `Design:` names the prototype screen a phase builds, one line per screen, as an absolute path or
+  a path in the designs repo plus the click or query that reaches the state (`settings.html` →
+  Agents). Every prototype screen the feature touches sits on exactly one phase.

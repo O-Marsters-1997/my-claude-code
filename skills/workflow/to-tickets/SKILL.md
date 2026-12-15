@@ -79,6 +79,12 @@ For a code feature, **every new or changed symbol belongs to exactly one ticket*
 list the plan's `new:` signatures and `change:` bullets against the tickets and fix any that is
 uncovered or claimed twice.
 
+Do the same for the design: every `Design:` screen in the source belongs to exactly one ticket,
+the one whose slice renders it, and that ticket carries a `## Design` section. A ticket that
+renders UI with no `Design:` screen gets none; if the source names a prototype but no screen for a
+UI slice, ask which screen it builds. Journeys say what a screen does, never what it looks like,
+so a screen missing here is built from scratch and nobody checks it.
+
 Slices may be 'HITL' or 'AFK'. HITL slices require human interaction, such as an architectural decision or a design review. AFK slices can be implemented and merged without human interaction. Prefer AFK over HITL where possible.
 
 <vertical-slice-rules>
@@ -98,6 +104,7 @@ Present the proposed breakdown as a numbered list. For each slice, show:
 - **Type**: HITL / AFK
 - **Blocked by**: which other slices (if any) must complete first
 - **Symbols**: the new and changed `file:symbol` list (code feature), or the PRD slices covered (non-code)
+- **Design**: the prototype screens it builds, or none
 
 #### Measure the graph before proposing it
 
@@ -167,8 +174,19 @@ func …
 
 <Non-code feature: use "## What to build" instead, a concise description of the slice, referencing the PRD rather than duplicating it.>
 
+## Design
+
+<Only when the slice builds a `Design:` screen. One line per screen, copied from the source: the
+prototype file as an absolute path, the screen or state and how to reach it. The prototype is the
+visual target: layout, width, controls, copy placement and chrome, not only the data shown.>
+
+- `<absolute path>/<screen>.html` → <state> (<how to reach it, e.g. click "Agents" in the nav>)
+
 ## Acceptance criteria
 
+- [ ] <With a `## Design` section, always:> The route matches each Design screen side by side at
+      1280×800; the PR shows Prototype | Before | After and lists every remaining difference as
+      intended.
 - [ ] Criterion 1
 - [ ] Criterion 2
 - [ ] Criterion 3

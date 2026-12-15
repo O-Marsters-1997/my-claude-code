@@ -141,6 +141,14 @@ Return `done` only when it exited 0. Anything else, including a check you could 
 `blocked` with the partial work pushed on a draft PR and the remaining failures in the report and
 the PR body. A count lower than before is still red.
 
+When the ticket has a `## Design` section, the prototype is the visual target, not a suggestion.
+Read its screens before writing UI, and build the layout, width, controls and chrome they show.
+Before finishing, screenshot each Design screen and the route at the same viewport (1280×800,
+same state) and compare them yourself. Fix what you can; every difference left must be listed in
+the PR as intended, with a reason. Return `done` only with no unlisted differences: a page that
+works but looks unlike the agreed prototype is unfinished, and passing tests never show it. The
+`pr` skill lays the shots out.
+
 When the diff touches UI files (templates, components, styles) and `design/manifest.toml` exists,
 run `parity direction` before finishing. If any pair is `prototype-behind`, print one line
 suggesting `/design-sync to-prototype`. Otherwise do nothing: run no `parity` and print nothing. Never file an issue for it.
