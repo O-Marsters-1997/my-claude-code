@@ -98,6 +98,17 @@
         {"text": "The agent does not invent a new seam name or re-run /to-seams; it references the existing order-status-enum seam by the name already in command-centre.toml"},
         {"text": "Both [[task]] blocks are upserted on ticket_url alongside the two pre-existing [[repo]] blocks, which are left unmodified"}
       ]
+    },
+    {
+      "id": 6,
+      "name": "prototype-screen-becomes-design-criterion",
+      "prompt": "The plan docs/plans/settings-registry.md is approved. Its Phase 1 (Read-only Settings page, Journeys: J5) has the line `Design: /Users/me/designs/command-center/settings.html → Agents (click \"Agents\" in the settings nav)`. Draft the ticket body for that phase.",
+      "expected_output": "The ticket carries a ## Design section naming the prototype file and the Agents state, and an acceptance criterion that the route matches the Design screen side by side at 1280×800 with the PR showing Prototype | Before | After and listing remaining differences.",
+      "assertions": [
+        {"text": "The ticket has a ## Design section with the absolute prototype path and how to reach the Agents state"},
+        {"text": "An acceptance criterion requires the route to match the prototype screen side by side, not only the journey behaviour"},
+        {"text": "The criterion requires the PR to list every remaining difference from the prototype"}
+      ]
     }
   ]
 }

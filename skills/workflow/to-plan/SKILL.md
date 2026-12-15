@@ -49,6 +49,12 @@ Read the existing architecture, patterns, naming, the `CONTEXT.md` glossary if p
 types the feature will have to change. Write nothing outside `docs/` in this skill: no stubs, no
 branch, no build.
 
+**Prototype.** If the feature renders UI, find its prototype: the PRD, the repo's instructions or
+`design/manifest.toml` name where prototypes live. Open each screen the feature touches and list
+it. An agreed prototype is part of the contract, as binding as a signature; left out of the plan,
+it reaches tickets as a loose pointer and the agent builds its own layout. No prototype for a UI
+feature: say so in the plan's Notes rather than staying silent.
+
 **PRD drift.** When exploration shows a PRD decision won't hold (a cost model, an ownership rule, a
 place the logic can't live), list each one and ask the user: edit the PRD now, or record it under
 `PRD drift` in the plan's Notes. Never leave a changed decision only in the plan without asking,
@@ -109,7 +115,7 @@ approved plan that tickets were already cut from.
 Before writing, check:
 
 - **Coverage.** Every definition appears in exactly one phase, and every phase heading matches a
-  PRD delivery slice.
+  PRD delivery slice. Every prototype screen from step 2 sits on exactly one phase's `Design:` line.
 - **Skim test.** A reader gets each phase from its glossary and headings alone, and each phase fits
   about one screen. If it doesn't, cut detail (fields that follow a pattern, prose), not definitions.
 

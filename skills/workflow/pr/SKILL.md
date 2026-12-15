@@ -133,6 +133,22 @@ who can see the screen does not need to check the branch out.
 If the app cannot be run or a shot fails, write `Not verified: <why>` in
 Evidence. Never substitute a stale or invented image.
 
+**Against a prototype.** When the ticket has a `## Design` section, before
+and after only show that something changed, not that it matches what was
+agreed. Shoot each Design screen too, at the same viewport and state
+(`<screen>-prototype.png`), and put it first:
+
+```markdown
+| Prototype | Before | After |
+| --- | --- | --- |
+| ![Settings prototype](./settings-prototype.png) | ![Settings before](./settings-before.png) | ![Settings after](./settings-after.png) |
+```
+
+Under the table, list every visible difference between Prototype and After,
+each with why it is intended, or `Matches the prototype.` when there are
+none. Content the prototype shows that the ticket does not build counts as
+a difference; name it once.
+
 ## Merge Danger
 
 - **Door:** two-way if a revert fully undoes it; one-way if it destroys data,

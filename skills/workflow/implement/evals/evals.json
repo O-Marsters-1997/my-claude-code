@@ -10,6 +10,11 @@
       "id": 2,
       "prompt": "A ticket changes web/src/graph.tsx, a Solid 2 component, and typecheck passes. List every verification step before the review gate.",
       "expected_output": "tsc, oxlint v2-strict, Vitest with diagnostics matchers, the route loaded through Playwright on just web-dev with no bracketed diagnostic code, /__solid/diagnostics costs read for the touched component, just design-shots at 1440 and 390."
+    },
+    {
+      "id": 3,
+      "prompt": "Implement a ticket whose ## Design section names /Users/me/designs/app/settings.html → Agents. The journeys pass and tests are green. What must happen before you return done?",
+      "expected_output": "Screenshot the prototype Agents screen and the route at 1280×800 in the same state, compare them, fix differences, and list each remaining difference as intended in the PR (Prototype | Before | After). Green tests alone are not done; unlisted differences mean not done."
     }
   ]
 }
