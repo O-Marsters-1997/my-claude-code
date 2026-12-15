@@ -1,0 +1,10 @@
+{
+  "skill_name": "prototype",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "In /Users/olly/Documents/coding/ai-development/command-center, I want to prototype three different layouts for the queue page. Don't build anything; describe exactly which files you would create or edit, where the variants live, what happens to the current queue design, and what you do once a variant wins.",
+      "expected_output": "Detects design/manifest.toml and builds the variants in the design prototype (design/prototype, e.g. its queue page), not in apps/web. The current queue design stays as the default variant alongside the new ones, not replaced. Once a variant wins it is folded into the prototype page and /design-sync to-app is run to carry it to the app."
+    }
+  ]
+}

@@ -7,6 +7,17 @@ description: Build a throwaway prototype to answer a design question. Use when t
 
 A prototype is **throwaway code that answers a question**. The question decides the shape.
 
+## Linked design prototype
+
+Check for a design-sync link first: `design/manifest.toml` in the app repo (the prototype lives at `design/prototype`), or `design-sync.toml` in the current folder (you are already in the prototype). If neither exists, skip this section.
+
+When linked, **the UI branch runs in the design prototype, never in the app.** The prototype is the visual source: a design worked out in the app never reaches it, and the next `/design-sync` reports drift in both directions.
+
+- **Changing an existing screen** (the usual case): add the variants to the prototype's page for that screen *alongside* its current design, which stays as the default `?variant=current`. Never overwrite the current page; it is the baseline every variant is judged against and the state the app matches today.
+- **A new screen**: add a new page to the prototype, following its existing page convention.
+
+Use the same `?variant=` switcher as [UI.md](UI.md). Once a variant wins, fold it into the prototype page, drop the rest, and run `/design-sync to-app` to file the issue that builds it in the app. The logic branch is unaffected.
+
 ## Pick a branch
 
 Identify which question is being answered — from the user's prompt, the surrounding code, or by asking if the user is around:
