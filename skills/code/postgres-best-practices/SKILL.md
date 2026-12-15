@@ -34,6 +34,13 @@ Rules for schema and queries on Postgres. They are language-agnostic; the Go hal
   a parent scans the child table, and `ON DELETE CASCADE` turns that into one scan per row.
 - **`timestamptz` for instants, `date` only for calendar dates.** Never store times as `text`.
 - **`jsonb` for JSON, never `text`.**
+- **A known shape gets columns, not `jsonb`.** Fields the app owns and can name, or that it reads,
+  filters on or constrains one key at a time, are typed columns with named `CHECK`s. `jsonb` is
+  for a shape the app doesn't own (an external payload, a raw event), for attributes that users
+  define or that change a lot, for a sparse tail of optional fields beside a typed core, and for a
+  document that's always read and written whole. Never a key/value table for a known set of keys:
+  one row, one column per key. A blob takes no `CHECK`, so a wrong-typed value or a misspelt key
+  is stored silently and is hard to find and fix, and the planner keeps no statistics inside it.
 - **Name every constraint and index, with one scheme** (`<table>_<cols>_key`, `_fkey`, `_check`,
   `<table>_<cols>_idx`). Names are what errors and migrations refer to.
 - **One meaning for absence per column.** NULL or `''`, not both. Pick NULL unless the column is
