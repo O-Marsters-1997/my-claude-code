@@ -5,12 +5,13 @@ description: >
   with Base UI primitives; Solid (Solid 2, solid-js 2.x with @solidjs/web) uses Kobalte directly
   with tailwind-variants and never the shadcn-solid CLI.
   TRIGGER — load BEFORE writing or editing any styling, not after: a `class=` or `className=`
-  attribute is being added or changed; tailwind.config.*, globals.css, or anything under
-  components/ui/ is touched; the prompt names Tailwind, shadcn, a variant, a design token, a
-  CSS variable, a responsive breakpoint, dark mode, or a colour; or an arbitrary bracket value
-  like [24px] or [#1a1a1a] is about to be written. Trigger on plain requests — "style this",
-  "add a colour", "make this responsive", "match the other buttons" — the user will not say
-  "Tailwind discipline"; the class attribute is the trigger.
+  attribute is being added or changed; anything under components/ui/ is touched; the prompt
+  names Tailwind, shadcn, Kobalte, a variant prop, a responsive breakpoint, or which colour or
+  spacing class to use; or an arbitrary bracket value like [24px] or [#1a1a1a] is about to be
+  written. Trigger on plain requests — "style this", "make this responsive", "match the other
+  buttons" — the user will not say "Tailwind discipline"; the class attribute is the trigger.
+  The theme file, adding or renaming tokens, dark mode, recipe merge config and design-system
+  audits belong to tailwind-design-system.
   SKIP only when no styling and no component file is touched.
 allowed-tools: Bash(npx shadcn@latest *), Bash(pnpm dlx shadcn@latest *), Bash(bunx --bun shadcn@latest *)
 ---
@@ -42,7 +43,7 @@ This skill serves two ecosystems. Before doing anything, read `package.json` to 
 | Lists                 | `.map(... key={})`                                                 | `<For each>` / `<For keyed={false}>`                                                |
 | Props                 | destructure                                                        | read `props.x`; `omit(props, ...)` for the rest — never destructure                 |
 
-**Normalization note (Solid mode):** the styling discipline below and the shared references (`theming.md`, `responsive.md`, `cva.md`) use React (`className`) syntax in their examples. In Solid mode, **read every `className` as `class`**, `cva` as `tv`, `cn(...)` as the `class` array/object form or `tv`'s `class` key, `.map(...)`+`key` as `<For each>`, and ignore React-only constructs (`React.*` types, `asChild`, `Slot`). Never write Solid 1 names (`splitProps`, `classList`, `solid-js/web`, `<Index>`). See [references/primitives-solid.md](./references/primitives-solid.md) for the Solid equivalents. The Tailwind/token discipline itself is identical in both modes.
+**Normalization note (Solid mode):** the styling discipline below and the shared references (`theming.md`, `responsive.md`) use React (`className`) syntax in their examples. In Solid mode, **read every `className` as `class`**, `cva` as `tv`, `cn(...)` as the `class` array/object form or `tv`'s `class` key, `.map(...)`+`key` as `<For each>`, and ignore React-only constructs (`React.*` types, `asChild`, `Slot`). Never write Solid 1 names (`splitProps`, `classList`, `solid-js/web`, `<Index>`). See [references/primitives-solid.md](./references/primitives-solid.md) for the Solid equivalents. The Tailwind/token discipline itself is identical in both modes.
 
 ---
 
@@ -50,7 +51,7 @@ This skill serves two ecosystems. Before doing anything, read `package.json` to 
 
 1. **Reusability first — exhaust existing options before writing any inline/custom component.** Work down this ladder in order:
    1. **Search what the project already has.** Scan the UI components directory (`resolvedPaths.ui` in React mode; the project's own components dir in Solid mode) for an existing component that fits.
-   2. **Extend what exists.** If an existing component nearly fits and it makes semantic sense, reuse it. Add a new variant (`cva` in React, `tv` in Solid) **only when the styling will be reused in more than one place** — for a one-off, prefer composition or a class override. Don't reach for a variant by default; overusing variants adds complexity. See [references/cva.md](./references/cva.md).
+   2. **Extend what exists.** If an existing component nearly fits and it makes semantic sense, reuse it. Add a new variant (`cva` in React, `tv` in Solid) **only when the styling will be reused in more than one place** — for a one-off, prefer composition or a class override. Don't reach for a variant by default; overusing variants adds complexity. See the tailwind-design-system skill, `references/variants.md`.
    3. **Bring in an available component.** React: check the registry before writing custom UI — `npx shadcn@latest search`, community registries too. Solid: there is no registry; reach for a platform element (`<dialog>`, the `popover` attribute) or a Kobalte primitive per [references/primitives-solid.md](./references/primitives-solid.md).
    4. **Only then write custom code**, and consult the component docs first (`npx shadcn@latest docs <component>` in React mode; kobalte.dev in Solid mode) for the recommended reusable pattern.
 2. **Compose, don't reinvent.** Settings page = Tabs + Card + form controls. Dashboard = Sidebar + Card + Chart + Table.
@@ -80,7 +81,7 @@ These rules are always enforced.
 
 - **`className` is for layout, not overrides.** Acceptable: `max-w-md mx-auto mt-4`. Not acceptable: `bg-blue-100 text-blue-900 font-bold`.
 - **Built-in variants first.** Exhaust `variant="outline"`, `variant="destructive"`, `size="sm"` before adding new ones.
-- **Add a new variant sparingly** — only when a styling pattern repeats (used in more than one place) and no built-in fits. Edit the component source using `cva` (React) or `tv` (Solid). Not every component needs variants; a one-off doesn't warrant one. See [references/cva.md](./references/cva.md).
+- **Add a new variant sparingly** — only when a styling pattern repeats (used in more than one place) and no built-in fits. Edit the component source using `cva` (React) or `tv` (Solid). Not every component needs variants; a one-off doesn't warrant one. Writing the recipe itself is tailwind-design-system's job (`references/variants.md`).
 
 ### Class merging
 
@@ -90,74 +91,23 @@ These rules are always enforced.
 
 ---
 
-## CSS Architecture
+## Tokens
 
-### Variables at `:root`
-
-All color tokens are CSS custom properties on `:root` in the global CSS file (`tailwindCssFile` from project context). Never scatter variable definitions across component files.
-
-```css
-:root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  /* ... see references/theming.md for the full token set */
-}
-```
-
-**OKLCH:** `oklch(lightness chroma hue)` — perceptually uniform, so equal chroma values look equally saturated across hues. Prefer it over HSL.
-
-### Map variables to Tailwind
-
-With **Tailwind v4**, register every CSS variable via `@theme inline`:
-
-```css
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  /* ... see references/theming.md for the full mapping */
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-}
-```
-
-### Apply base styles
-
-```css
-@layer base {
-  * {
-    @apply border-border;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-}
-```
-
-Do not double-wrap: inside `@layer` blocks, use utility classes (`bg-background`) or `var(--background)` directly — never `oklch(var(--background))`.
-
----
-
-## Adding Theme Tokens
-
-Before reaching for an arbitrary value or a raw Tailwind color:
+The theme file and its tokens belong to **tailwind-design-system**: adding or renaming a token,
+`@theme inline`, dark mode, contrast pairs, layout tokens. Load it before touching any of them.
+In markup, the question is only which token to use:
 
 ```
 Need a color or spacing unit →
   Does a semantic token cover it?            → use it
   Does a Tailwind default utility cover it?  → use it
-  Is this a one-off pixel nudge?             → arbitrary is fine: [3px]
-  Will this value appear in more than once?  → add a token
+  Is this one-off layout geometry?           → arbitrary is fine: grid-cols-[14px_1fr]
+  Colour, type, radius, shadow, or repeated? → a token is missing; hand over to tailwind-design-system
 ```
 
-See [references/theming.md](./references/theming.md) for the full custom color and spacing token workflow, naming conventions, and the complete token table.
+shadcn components (React mode) expect shadcn's token names (`--background`, `--primary-foreground`,
+`--ring` …). [references/theming.md](./references/theming.md) lists them with the stock
+`globals.css`.
 
 ---
 
@@ -209,7 +159,7 @@ No CLI. Write the component in the project's UI directory: Tailwind + `tv` for s
 
 ## CVA vs cn
 
-See [references/cva.md](./references/cva.md) for the full guide. In Solid mode, `tv` replaces both; see [references/primitives-solid.md](./references/primitives-solid.md).
+Writing recipes and their tailwind-merge config is covered by the tailwind-design-system skill (`references/variants.md`). In Solid mode, `tv` replaces both; see [references/primitives-solid.md](./references/primitives-solid.md).
 
 **Quick rule:**
 
@@ -252,8 +202,7 @@ See [references/responsive.md](./references/responsive.md) for breakpoint refere
 
 **Shared (both modes):**
 
-- [references/theming.md](./references/theming.md) — Full OKLCH token table, `@theme inline` mapping, adding custom tokens
-- [references/cva.md](./references/cva.md) — `cva` vs `cn`, variant patterns, compound variants
+- [references/theming.md](./references/theming.md) — shadcn's token names and stock `globals.css` (token architecture lives in tailwind-design-system)
 - [references/responsive.md](./references/responsive.md) — Breakpoints, flex/grid decision guide, common responsive patterns
 
 **React mode:**

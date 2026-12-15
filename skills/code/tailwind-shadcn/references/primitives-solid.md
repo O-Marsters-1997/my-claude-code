@@ -1,6 +1,6 @@
 # Solid 2 + Kobalte + tailwind-variants (Solid mode)
 
-> Solid mode only. Solid mode means Solid 2: `solid-js` 2.x with `@solidjs/web`. The styling discipline (tokens, responsive) is shared and lives in [theming.md](./theming.md), [cva.md](./cva.md), [responsive.md](./responsive.md). Those examples use React syntax; this file gives the Solid equivalents. The primitive layer is **Kobalte**, used directly. Variants use **`tailwind-variants`** (`tv`). There is no component CLI: shadcn-solid and Zaidan target Solid 1 and generate code that does not compile on Solid 2, so never run or recommend them.
+> Solid mode only. Solid mode means Solid 2: `solid-js` 2.x with `@solidjs/web`. The styling discipline is shared: [responsive.md](./responsive.md) here, and tokens and recipes in the tailwind-design-system skill. Those examples use React syntax; this file gives the Solid equivalents. The primitive layer is **Kobalte**, used directly. Variants use **`tailwind-variants`** (`tv`). There is no component CLI: shadcn-solid and Zaidan target Solid 1 and generate code that does not compile on Solid 2, so never run or recommend them.
 
 If the project has `node_modules/solid-js/CHEATSHEET.md`, read it before writing Solid code; it is the installed version's own reference and outranks this file.
 
@@ -27,7 +27,7 @@ Icons: use **`lucide-solid`**, never `lucide-react`.
 
 ## Variants with tailwind-variants
 
-`tv` plays the role `cva` plays in React (see [cva.md](./cva.md) for when a variant is worth adding at all). It takes one config object, and its call accepts a `class` key, so the caller's classes merge in without a separate `cn()`. When `tailwind-merge` is installed, `tv` resolves conflicts through it.
+`tv` plays the role `cva` plays in React. It takes one config object, and its call accepts a `class` key, so the caller's classes merge in without a separate `cn()`. When `tailwind-merge` is installed, `tv` resolves conflicts through it, but custom tokens must be registered first or they are silently dropped; when a variant is worth adding, and the `createTV` merge config, are in the tailwind-design-system skill (`references/variants.md`).
 
 ```tsx
 import { omit, type ComponentProps } from "solid-js"

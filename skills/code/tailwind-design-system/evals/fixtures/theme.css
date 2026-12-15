@@ -1,0 +1,25 @@
+@theme {
+  --color-canvas: oklch(0.997 0 0);
+  --color-raised: oklch(0.999 0 0);
+  --color-surface-2: oklch(0.955 0 0);
+  --color-fg: oklch(0.185 0 0);
+  --color-fg-2: oklch(0.33 0 0);
+  --color-muted: oklch(0.48 0 0);
+  --color-border: oklch(0.915 0 0);
+  --color-s-failed: oklch(0.6 0.2 27);
+  --color-s-failed-soft: color-mix(in oklab, var(--color-s-failed), var(--color-raised) 92%);
+  --color-s-done: oklch(0.6 0.14 155);
+  --color-s-done-soft: color-mix(in oklab, var(--color-s-done), var(--color-raised) 88%);
+  --color-ink: oklch(0 0 0);
+
+  --text-ui: 13.5px;
+  --text-ui--line-height: 1.45;
+  --text-sm: 12px;
+  --text-xs: 11.5px;
+  --radius-sm: 8px;
+  --radius-pill: 9999px;
+
+  --page-w: 1120px;
+  --panel-w: 360px;
+  --space-4: 16px;
+}

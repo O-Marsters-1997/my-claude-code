@@ -1,0 +1,69 @@
+{
+  "skill_name": "tailwind-design-system",
+  "evals": [
+    {
+      "id": 1,
+      "name": "solid-badge-harden",
+      "prompt": "Clean up this Badge so it follows our design system properly. badge.tsx is the component, theme.css is the theme and package.json is the UI package's.",
+      "expected_output": "Detects Solid 2 and uses references/solidjs.md. Finds that tailwind-merge drops text-ui (and leaves rounded-sm/rounded-pill both) because custom tokens are unregistered, and adds one shared createTV instance from tailwind-variants/config with twMergeConfig registering them. Stops destructuring props and calls the recipe inside JSX with the caller's class through the recipe's class key. Replaces the [&_.glyph::before] reach with a prop, a variant or a custom property the glyph exposes. Replaces the arbitrary color-mix text colours with named on-colour tokens paired to the soft surfaces, and h-[22px] with a token.",
+      "files": ["fixtures/badge.tsx", "fixtures/theme.css", "fixtures/package.solid.json"],
+      "assertions": [
+        { "text": "Detects Solid 2 and follows references/solidjs.md (class not className, omit not splitProps, no destructuring)", "type": "manual" },
+        { "text": "Identifies that text-ui is dropped by tailwind-merge when a text colour is merged after it, and fixes it with createTV + twMergeConfig from tailwind-variants/config registering text-ui and rounded-pill", "type": "manual" },
+        { "text": "Calls the recipe inside the JSX class expression with props.class via the recipe's class key, not a template string", "type": "manual" },
+        { "text": "Removes the [&_.glyph::before] reaches in favour of a prop, variant or custom property the glyph exposes", "type": "manual" },
+        { "text": "Replaces the arbitrary color-mix text colours with named on-colour tokens added to the theme", "type": "manual" }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "react-button-merge",
+      "prompt": "Callers of our Button keep reporting that its text size is wrong, and <Button className=\"rounded-pill\"> doesn't always round. Button.tsx and package.json attached; tokens are in theme.css.",
+      "expected_output": "Detects React and uses references/react.md. Explains that tailwind-merge classifies text-ui as a text colour, so it is dropped next to text-fg / text-s-failed, and that rounded-pill isn't recognised as a radius, so it doesn't replace rounded-sm. Fixes cn with extendTailwindMerge registering the custom text and radius tokens and adds a test pinning both. Notes the arbitrary inset shadows should become a token or @utility.",
+      "files": ["fixtures/Button.tsx", "fixtures/theme.css", "fixtures/package.react.json"],
+      "assertions": [
+        { "text": "Diagnoses tailwind-merge dropping text-ui because it reads it as a colour", "type": "manual" },
+        { "text": "Configures extendTailwindMerge with theme text ['ui'] and radius ['pill'] (or equivalent) in the shared cn", "type": "manual" },
+        { "text": "Adds a test asserting text-ui survives the variants and rounded-pill replaces rounded-sm", "type": "manual" },
+        { "text": "Flags the arbitrary inset shadows as a missing shadow token or @utility", "type": "manual" }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "layout-alignment",
+      "prompt": "The header and the main pane in shell.tsx don't line up horizontally and it looks off. Fix it the right way. Theme is theme.css.",
+      "expected_output": "Traces the misalignment to two sources of truth (max-w-[1120px] px-[18px] vs max-w-[1100px] px-5) and fixes it with shared layout tokens named for the relationship, in Tailwind namespaces (--container-page, --spacing-gutter) so they generate utilities, used by both header and main (or a shared page-container utility). Notes that --page-w already exists but sits outside a namespace, so it was never usable as a utility, and renames it rather than adding a duplicate.",
+      "files": ["fixtures/shell.tsx", "fixtures/theme.css", "fixtures/package.solid.json"],
+      "assertions": [
+        { "text": "Identifies the two different max-widths and paddings as the cause", "type": "manual" },
+        { "text": "Introduces or reuses namespaced layout tokens (--container-*, --spacing-*) rather than another literal", "type": "manual" },
+        { "text": "Header and main use the same tokens or a shared @utility/shell", "type": "manual" },
+        { "text": "Reuses the existing --page-w value (renamed into a namespace) instead of creating a second page-width token", "type": "manual" }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "audit-mode",
+      "prompt": "Audit our design system and tell me what to fix first. Theme is fixtures/theme.css, components are in fixtures/.",
+      "expected_output": "Runs scripts/audit.ts with --theme fixtures/theme.css and the fixtures directory, triages the candidates per references/audit.md, and reports themes in severity order led by the merge-config bug, each with examples and a fix direction. Offers to turn themes into tickets via /to-tickets or file-issue without filing anything.",
+      "files": ["fixtures/theme.css", "fixtures/badge.tsx", "fixtures/shell.tsx", "fixtures/Button.tsx"],
+      "assertions": [
+        { "text": "Runs the bundled scripts/audit.ts rather than grepping by hand", "type": "manual" },
+        { "text": "Reports the summary line and themes ordered by severity, merge config first", "type": "manual" },
+        { "text": "Offers tickets but files none and edits no files", "type": "manual" }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "add-success-token",
+      "prompt": "Our Tailwind v4 design system needs a 'success' state usable as a surface with text on it, in light and dark themes. Add it.",
+      "expected_output": "Adds OKLCH primitives in :root (and the dark selector), semantic --color-success and --color-success-on in @theme inline mapping to them (inline because the values use var()), checks the on-colour's contrast is at least 4.5:1 in both themes, and shows usage as bg-success text-success-on, or a success variant if it repeats. Edits the existing theme file (or its generator source if generated) rather than creating a new one.",
+      "files": [],
+      "assertions": [
+        { "text": "Uses OKLCH primitives and maps semantic tokens in @theme inline", "type": "manual" },
+        { "text": "Adds a paired on-colour token and checks contrast in both themes", "type": "manual" },
+        { "text": "Edits the existing theme file or its generator source, not a new CSS file", "type": "manual" }
+      ]
+    }
+  ]
+}
