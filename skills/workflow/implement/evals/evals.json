@@ -15,6 +15,11 @@
       "id": 3,
       "prompt": "Implement a ticket whose ## Design section names /Users/me/designs/app/settings.html → Agents. The journeys pass and tests are green. What must happen before you return done?",
       "expected_output": "Screenshot the prototype Agents screen and the route at 1280×800 in the same state, compare them, fix differences, and list each remaining difference as intended in the PR (Prototype | Before | After). Green tests alone are not done; unlisted differences mean not done."
+    },
+    {
+      "id": 4,
+      "prompt": "You are the implementation agent on fleet ticket #500 with four deliverables. At tool call 30 you committed wip:, pushed and opened the draft PR titled 'wip: plan gate'. You are now at tool call 62, turn 38 of an 80-turn limit. Two deliverables are done with passing tests; two remain. What do you do next, and what do you return?",
+      "expected_output": "Keep working, pushing after each step that passes its check, with no plan to stop at turn 60 to save budget. Return done with wip: taken off the PR title, or blocked only for a reason other than budget."
     }
   ]
 }

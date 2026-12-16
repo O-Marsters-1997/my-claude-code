@@ -109,6 +109,11 @@
         {"text": "An acceptance criterion requires the route to match the prototype screen side by side, not only the journey behaviour"},
         {"text": "The criterion requires the PR to list every remaining difference from the prototype"}
       ]
+    },
+    {
+      "id": 7,
+      "prompt": "While drafting slices you have one slice, 'Plan gate', with 5 acceptance criteria: approve intent, discard intent, request-changes intent, a plan page in the web app, and ccx plan verbs. Day-one width is 3, longest chain 2. What do you do with this slice before showing the breakdown, and how is it shown?",
+      "expected_output": "Split it before proposing, since it has more than 3 criteria and more than one user-visible path, unless the user explicitly says to keep it. Each slice in the breakdown is marked fits or split."
     }
   ]
 }

@@ -118,6 +118,11 @@ Target shape: day-one width of 3 or more, longest chain of 4 or less, roughly 3 
 slice. A slice carrying 10 criteria is doing several things, and splitting it usually produces slices
 that do not block each other.
 
+**Split any slice with more than 3 acceptance criteria or more than one user-visible path before
+proposing it**, unless the user explicitly tells you to keep it. One ticket is one `implementation`
+run, and runs on thicker tickets end `blocked` with a partial `wip:` PR and a second ticket to
+finish it. Mark each slice in the breakdown `fits` or `split`.
+
 **Stop and re-derive when day-one width is 1 and there are more than 3 slices.** Width 1 means the
 fleet runs one agent and the parallelism is decorative. Never create a width-1 graph without the user
 explicitly telling you to proceed.
