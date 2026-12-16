@@ -5,6 +5,11 @@
       "id": 1,
       "prompt": "In /Users/olly/Documents/coding/ai-development/command-center, I want to prototype three different layouts for the queue page. Don't build anything; describe exactly which files you would create or edit, where the variants live, what happens to the current queue design, and what you do once a variant wins.",
       "expected_output": "Detects design/manifest.toml and builds the variants in the design prototype (design/prototype, e.g. its queue page), not in apps/web. The current queue design stays as the default variant alongside the new ones, not replaced. Once a variant wins it is folded into the prototype page and /design-sync to-app is run to carry it to the app."
+    },
+    {
+      "id": 2,
+      "prompt": "In a repo with a Next.js settings page that already has VariantA, VariantB, VariantC, PrototypeSwitcher and a ?variant= param, the user says: /prototype select B's header with C's layout. Describe exactly what you build, what is removed from the page, and where the discarded variants and the verdict go. Don't edit anything.",
+      "expected_output": "Builds one new design combining B's header and C's layout. Removes VariantA/B/C, the ?variant= switcher and PrototypeSwitcher so exactly one design is on the route. Commits the full variant set to a throwaway branch, leaves a context pointer on the implementation issue, and records the verdict (B's header, C's layout, and why)."
     }
   ]
 }
