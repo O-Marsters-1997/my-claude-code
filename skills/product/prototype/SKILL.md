@@ -16,7 +16,7 @@ When linked, **the UI branch runs in the design prototype, never in the app.** T
 - **Changing an existing screen** (the usual case): add the variants to the prototype's page for that screen *alongside* its current design, which stays as the default `?variant=current`. Never overwrite the current page; it is the baseline every variant is judged against and the state the app matches today.
 - **A new screen**: add a new page to the prototype, following its existing page convention.
 
-Use the same `?variant=` switcher as [UI.md](UI.md). Once a variant wins, fold it into the prototype page, drop the rest, and run `/design-sync to-app` to file the issue that builds it in the app. The logic branch is unaffected.
+Use the same `?variant=` switcher as [UI.md](UI.md). Once the user has a verdict, run `/prototype select` (below); it leaves the chosen design as the page. Then run `/design-sync to-app` to file the issue that builds it in the app. The logic branch is unaffected.
 
 ## Pick a branch
 
@@ -26,6 +26,10 @@ Identify which question is being answered — from the user's prompt, the surrou
 - **"What should this look like?"** → [UI.md](UI.md). Generate several radically different UI variations on a single route, switchable via a URL search param and a floating bottom bar.
 
 The two branches produce very different artifacts — getting this wrong wastes the whole prototype. If the question is genuinely ambiguous and the user isn't reachable, default to whichever branch better matches the surrounding code (a backend module → logic; a page or component → UI) and state the assumption at the top of the prototype.
+
+## `/prototype select <verdict>`
+
+Settles a UI prototype on one design. The verdict is a whole variant ("A as-is"), a mix ("header from B, sidebar from C") or free text for a new direction the variants prompted. Follow [UI.md](UI.md) step 6: build that one design, then remove every `VariantA/B/C`, the `?variant=` switcher and `PrototypeSwitcher`. For a linked design prototype the chosen design replaces `?variant=current` as the page, so `/design-sync to-app` reads a single design. The removed variants go to the throwaway branch per rule 6, and the verdict goes with them.
 
 ## Rules that apply to both
 
