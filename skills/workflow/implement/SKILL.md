@@ -19,6 +19,11 @@ checkpoint with /compact between major phases (after planning, after test-writin
 final review). A single long session re-sends its whole growing history on every turn, so cost
 compounds with session length far faster than with the same work split into smaller ones.
 
+In a fleet run you cannot split the ticket yourself. If, before your first edit, it plainly needs
+more than one run (more than three acceptance criteria that each need their own code, or several
+separate user-visible paths), return `blocked` with `SPLIT_REQUEST: <the tickets you propose>` and
+no code. A pushed half-ticket still needs a second ticket, and leaves a `wip:` PR to review twice.
+
 Run test suites expected to take over about 30 seconds in the background, end the turn and
 wait for the completion notification. Never poll with sleep or Monitor loops: each poll re-sends
 the whole session.
@@ -117,10 +122,11 @@ Write the report file (fleet) with a `blocked` result naming the step you are on
 worktree exists, and keep it current. Push and open the draft PR at the first commit, not the last.
 The first commit is due at the first of: your first edit that passes the type check or its test, or
 tool call 30. At call 30 commit whatever is on disk as `wip:`, even with the acceptance check still
-red. The draft PR is open before call 60; count your calls, one turn being one call.
-Once three-quarters of your turn budget is spent (turn 60 of the `implementation` agent's 80),
-start no new work: commit, push, update the draft PR and the report with what is left, and return
-`blocked`.
+red, push it and open the draft PR. After that, push again after each step that passes its check,
+so a cutoff loses at most one step. Never stop early to save budget: once the work is pushed, a
+cutoff costs only the final report, which the report file already covers. Counting calls also
+overstates turns used, because one turn often makes several calls. When you return `done`, take
+`wip:` off the PR title.
 
 A ticket's measured acceptance check is a command its acceptance criteria require to exit 0
 (`parity check --pair <id>` exits 0). The ticket names it on a line of its own:

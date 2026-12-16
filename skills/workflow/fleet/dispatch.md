@@ -140,8 +140,10 @@ the review passes /implement requires for this size run, findings applied, commi
 on the branch, draft PR open with `gh pr create --draft --base <Base>` (never `main`), result written.
 On a conflict in a Regen path, take either side, run the Regen command and commit; never hand-merge it.
 Commit and push your first edit that passes the type check or its test, or at tool call 30 if none
-has, as `wip:` even with the acceptance check still red. Open the draft PR then; it must exist before
-call 60. Write the report with a `blocked` result as soon as the worktree exists.
+has, as `wip:` even with the acceptance check still red. Open the draft PR then, push after each
+step that passes its check, and never stop early to save turns. Take `wip:` off the PR title when
+done. If the ticket plainly needs more than one run, return `blocked` with `SPLIT_REQUEST:` before
+editing. Write the report with a `blocked` result as soon as the worktree exists.
 Skipping a required review pass is not allowed; return `blocked` instead.
 Follow /implement's Return contract.
 Read with Read and Grep on absolute paths. Don't chain `cd … && cat; grep; …` across a sibling
