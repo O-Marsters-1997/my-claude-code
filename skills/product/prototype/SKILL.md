@@ -29,7 +29,7 @@ The two branches produce very different artifacts — getting this wrong wastes 
 
 ## `/prototype select <verdict>`
 
-Settles a UI prototype on one design. The verdict is a whole variant ("A as-is"), a mix ("header from B, sidebar from C") or free text for a new direction the variants prompted. Follow [UI.md](UI.md) step 6: build that one design, then remove every `VariantA/B/C`, the `?variant=` switcher and `PrototypeSwitcher`. For a linked design prototype the chosen design replaces `?variant=current` as the page, so `/design-sync to-app` reads a single design. The removed variants go to the throwaway branch per rule 6, and the verdict goes with them.
+Settles a UI prototype on one design. The verdict is a whole variant ("A as-is"), a mix ("header from B, sidebar from C") or free text for a new direction the variants prompted. Follow [UI.md](UI.md) step 6: build that one design, then remove every `VariantA/B/C`, the `?variant=` switcher and `PrototypeSwitcher`. For a linked design prototype the chosen design replaces `?variant=current` as the page, so `/design-sync to-app` reads a single design. The removed variants go to the throwaway branch and the verdict goes in the issue or a commit, as in rule 6 of "Rules that apply to both".
 
 ## Rules that apply to both
 
