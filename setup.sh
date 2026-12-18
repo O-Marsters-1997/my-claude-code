@@ -24,6 +24,7 @@ link rules
 link statusline-command.sh
 link RTK.md
 link CLAUDE.md
+link output-styles
 
 install_link() {
   local target="$1" source="$2"
@@ -110,6 +111,7 @@ echo "settings.json: generated from settings.shared.json + settings.user.json"
 
 CODEX="${CODEX_HOME:-$HOME/.codex}"
 mkdir -p "$CODEX"
+ln -sfn "$REPO/rules/comments.md" "$CODEX/comments.md"
 CODEX_HOOKS="$CODEX/hooks.json"
 CODEX_USER_HOOKS="$CODEX/hooks.user.json"
 if [ ! -f "$CODEX_USER_HOOKS" ]; then

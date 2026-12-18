@@ -9,6 +9,7 @@ git clone -q --local "$ROOT" "$TMP/repo"
 git -C "$TMP/repo" switch -q main
 cp "$ROOT/setup.sh" "$TMP/repo/setup.sh"
 cp -R "$ROOT/codex" "$TMP/repo/codex"
+cp -R "$ROOT/output-styles" "$TMP/repo/output-styles"
 mkdir -p "$TMP/repo/agents/opencode"
 cp "$ROOT/agents/implementation.md" "$TMP/repo/agents/implementation.md"
 cp "$ROOT/agents/opencode/implementation.md" "$TMP/repo/agents/opencode/implementation.md"
@@ -33,6 +34,8 @@ HOME="$TMP/home" CODEX_HOME="$TMP/home/.codex" PATH="$TMP/bin:$PATH" bash "$TMP/
 jq -e '[.hooks.PreToolUse[]?.hooks[]?.command | select(. == "echo existing")] | length == 1' "$TMP/home/.codex/hooks.json" >/dev/null
 jq -e '[.hooks.SessionStart[]?.hooks[]?.command | select(contains("codex-skill-context.sh"))] | length == 1' "$TMP/home/.codex/hooks.json" >/dev/null
 jq -e '[.hooks.PreToolUse[]?.hooks[]?.command | select(contains("rtk hook codex"))] | length == 1' "$TMP/home/.codex/hooks.json" >/dev/null
+test "$(readlink "$TMP/home/.claude/output-styles")" = "$TMP/repo/output-styles"
+test "$(readlink "$TMP/home/.codex/comments.md")" = "$TMP/repo/rules/comments.md"
 test "$(readlink "$TMP/home/.claude/agents/implementation.md")" = "$TMP/repo/agents/implementation.md"
 test "$(readlink "$TMP/home/.claude/skills/implement")" = "$TMP/repo/skills/workflow/implement"
 test "$(readlink "$TMP/home/.claude/skills/code-review")" = "$TMP/repo/skills/code/code-review"
