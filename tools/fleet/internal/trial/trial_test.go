@@ -241,6 +241,22 @@ func TestSquash(t *testing.T) {
 			t.Errorf("Squash = %q, %v, %v; want a commit", sha, paths, err)
 		}
 	})
+
+	t.Run("stacked child replays commit by commit", func(t *testing.T) {
+		r.git("switch", "-q", "parent")
+		r.commit("src.txt", "parent fix\n")
+		r.git("switch", "-q", "-c", "reverted", "child")
+		r.commit("src.txt", "parent\n")
+		moved, _, err := trial.Squash(ctx, d, r.dir, "main", "parent", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		_, paths, err := trial.Squash(ctx, d, r.dir, moved, "reverted", "parent~1")
+		if err != nil || strings.Join(paths, " ") != "src.txt" {
+			t.Errorf("Squash = %v, %v; want the intermediate commit to conflict", paths, err)
+		}
+	})
 }
 
 func TestRunBadRef(t *testing.T) {

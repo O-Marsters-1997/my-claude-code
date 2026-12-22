@@ -178,6 +178,21 @@ func TestClosedUnmergedHoldsOnlyItsDependents(t *testing.T) {
 	}
 }
 
+func TestStackedPRMergedOnlyIntoItsParentStaysOpen(t *testing.T) {
+	upper := pr(12, "MERGED", "issue-2/upper", "Closes #2")
+	upper.BaseRefName = "issue-1/lower"
+	f := &fakeGH{
+		issues: []gh.Issue{issue(1, "in-review", ""), issue(2, "in-review", "")},
+		prs:    []gh.PR{pr(11, "OPEN", "issue-1/lower", "Closes #1"), upper},
+	}
+	run(t, f)
+
+	got := []string{f.status(1), f.status(2)}
+	if diff := cmp.Diff([]string{"in-review/open", "in-review/open"}, got); diff != "" {
+		t.Errorf("statuses (-want +got):\n%s", diff)
+	}
+}
+
 func TestBundleAndBranchNameMatching(t *testing.T) {
 	f := &fakeGH{
 		issues: []gh.Issue{issue(5, "in-review", ""), issue(6, "in-review", ""), issue(7, "in-progress", "")},

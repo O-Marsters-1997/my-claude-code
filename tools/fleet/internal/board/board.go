@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -39,7 +40,7 @@ func Run(ctx context.Context, d deps.Deps, in Input) error {
 	if err != nil {
 		return err
 	}
-	b := &board{ctx: ctx, d: d, issues: issues, prs: prs}
+	b := &board{ctx: ctx, d: d, issues: issues, prs: openUntilLanded(prs)}
 
 	branches, err := b.closeMerged()
 	if err != nil {
@@ -58,6 +59,31 @@ func Run(ctx context.Context, d deps.Deps, in Input) error {
 	}
 	_, err = fmt.Fprintln(d.Out, strings.Join(append([]string{verdict}, branches...), " "))
 	return err
+}
+
+func openUntilLanded(prs []gh.PR) []gh.PR {
+	below := map[string]gh.PR{}
+	for _, p := range prs {
+		if _, ok := below[p.HeadRefName]; !ok || p.State == "MERGED" {
+			below[p.HeadRefName] = p
+		}
+	}
+	out := slices.Clone(prs)
+	for i, p := range out {
+		base := p.BaseRefName
+		for range prs {
+			q, stacked := below[base]
+			if !stacked {
+				break
+			}
+			if p.State == "MERGED" && q.State != "MERGED" {
+				out[i].State = "OPEN"
+				break
+			}
+			base = q.BaseRefName
+		}
+	}
+	return out
 }
 
 type board struct {

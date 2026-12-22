@@ -48,16 +48,29 @@ func Merge(ctx context.Context, d deps.Deps, dir, base, branch string) (sha stri
 }
 
 func Squash(ctx context.Context, d deps.Deps, dir, base, branch, from string) (sha string, paths []string, err error) {
-	var opts []string
-	if from != "" {
-		opts = []string{"--merge-base=" + from}
+	if from == "" {
+		tree, paths, err := mergeTree(ctx, d, dir, base, branch)
+		if err != nil || len(paths) > 0 {
+			return "", paths, err
+		}
+		sha, err = commitTree(ctx, d, dir, tree, branch, base)
+		return sha, nil, err
 	}
-	tree, paths, err := mergeTree(ctx, d, dir, base, branch, opts...)
-	if err != nil || len(paths) > 0 {
-		return "", paths, err
+	out, err := d.Git.Run(ctx, dir, nil, "rev-list", "--reverse", "--no-merges", branch, "^"+from, "^"+base)
+	if err != nil {
+		return "", nil, fmt.Errorf("list commits of %s: %w", branch, err)
 	}
-	sha, err = commitTree(ctx, d, dir, tree, branch, base)
-	return sha, nil, err
+	sha = base
+	for _, c := range strings.Fields(string(out)) {
+		tree, paths, err := mergeTree(ctx, d, dir, sha, c, "--merge-base="+c+"^")
+		if err != nil || len(paths) > 0 {
+			return "", paths, err
+		}
+		if sha, err = commitTree(ctx, d, dir, tree, branch, sha); err != nil {
+			return "", nil, err
+		}
+	}
+	return sha, nil, nil
 }
 
 func commitTree(ctx context.Context, d deps.Deps, dir, tree, branch string, parents ...string) (string, error) {

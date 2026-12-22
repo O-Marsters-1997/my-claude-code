@@ -115,7 +115,7 @@ func StackedOn(prs []PR, base string) []PR {
 	for grew := true; grew; {
 		grew = false
 		for _, p := range prs {
-			if reached[p.BaseRefName] && !reached[p.HeadRefName] {
+			if reached[p.BaseRefName] && !reached[p.HeadRefName] && strings.HasPrefix(p.HeadRefName, "issue-") {
 				reached[p.HeadRefName], grew = true, true
 			}
 		}

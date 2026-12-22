@@ -133,7 +133,7 @@ func run(ctx context.Context, d deps.Deps, in Input, row *metrics.Row, started *
 		return err
 	}
 	if !mergeCommits {
-		rejectForSquash(nodes)
+		rejectForSquash(tip, nodes)
 	}
 	fixed, ok, err := fixMechanical(ctx, d, in, row, nodes)
 	if err != nil || !ok {
@@ -147,7 +147,7 @@ func run(ctx context.Context, d deps.Deps, in Input, row *metrics.Row, started *
 			return err
 		}
 		if !mergeCommits {
-			rejectForSquash(nodes)
+			rejectForSquash(tip, nodes)
 		}
 	}
 
@@ -222,10 +222,10 @@ func assignStatus(nodes []node, resolutions map[int]resolution, prev plan) {
 	}
 }
 
-func rejectForSquash(nodes []node) {
+func rejectForSquash(tip string, nodes []node) {
 	for i := range nodes {
 		n := &nodes[i]
-		crossesPRs := slices.ContainsFunc(n.regenFrom, func(f regenFix) bool { return f.from != n.base })
+		crossesPRs := slices.ContainsFunc(n.regenFrom, func(f regenFix) bool { return f.from != tip && f.from != n.base })
 		if len(n.PullIn) > 0 || crossesPRs {
 			n.squashConflict, n.NeedsWork, n.regenFrom = true, false, nil
 		}

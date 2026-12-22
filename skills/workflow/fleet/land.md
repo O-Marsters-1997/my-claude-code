@@ -33,10 +33,14 @@ line:
   conflict-free and the suite is green on it. Tell the user the merge order and the method, and
   that `/fleet reconcile <label>` follows. Never suggest the other method.
   - `merge=commit` (the repo allows merge commits): `gh pr merge <PR> --merge`, a stack with
-    `gh stack merge <PR> --merge`. Squashing drops the ancestry land built, so the conflicts
+    `gh stack merge <top PR> --merge`. Squashing drops the ancestry land built, so the conflicts
     return.
   - `merge=squash` (merge commits are off): `gh pr merge <PR> --squash`, a stack with
-    `gh stack merge <PR> --squash`.
+    `gh stack merge <top PR> --squash`.
+
+  A stacked PR (its base is not `feat/<slug>`) is merged only with `gh stack merge`, the whole
+  stack at once: `gh pr merge` would merge it into the branch below. Link an unlinked stack first
+  with `gh stack link --base feat/<slug> <branches, bottom first>`.
 
   Land has already commented a compare link on each PR that pulled in earlier ones, so its diff
   shows only its own changes.

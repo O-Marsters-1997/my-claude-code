@@ -153,10 +153,12 @@ time. Each ticket above the bottom starts only after the one below returned `don
 `reviewed=yes` (and, with `ci = "async"`, its checks are green):
 
 1. Squash the branch below to one commit, so a later rebase replays one commit. `<its base>` is
-   what its PR targets:
+   what its PR targets. The lease names the commit the subagent left, so a push by anyone else
+   since then is rejected:
 
    ```bash
-   tp exec <below> -- sh -c 'git fetch origin && git reset -q --soft "$(git merge-base HEAD origin/<its base>)" && git commit -q -m "<issue title>" -m "Closes #<N below>" && git push --force-with-lease origin <below>'
+   git fetch origin
+   tp exec <below> -- sh -c 'old=$(git rev-parse HEAD) && git reset -q --soft "$(git merge-base HEAD origin/<its base>)" && { gh issue view <N below> --json title --jq .title && printf "\nCloses #<N below>\n"; } | git commit -q -F - && git push --force-with-lease="<below>:$old" origin <below>'
    ```
 
 2. `git fetch origin`, then create the next worktree with `--base "origin/<below>"`. Its prompt has
@@ -248,8 +250,9 @@ report by telling the user to review each PR, then:
   conflicts. Land never merges; the user merges the PRs themselves, with the method land names.
 - `reconcile`: nothing needs preparing. Recommend merging the PRs in order, then
   `/fleet reconcile <label>`. A stack is marked ready and squash-merged from the bottom up with
-  `gh stack merge <PR> --squash`, which merges every PR up to `<PR>`. GitHub documents that it
-  rebases the rest of the stack. If it does not, `/fleet land <label>` is the fallback.
+  `gh stack merge <PR> --squash` (`--merge` if the repo has squash merges off), which merges every
+  PR up to `<PR>`. Never `gh pr merge` on a stacked PR: it merges into the branch below. GitHub
+  documents that it rebases the rest of the stack. If it does not, `/fleet land <label>` is the fallback.
 
 A non-zero exit is an error (for example `feat/<slug>` missing, or tickets whose PRs target
 another base): show its stderr and stop.
