@@ -301,10 +301,11 @@ func verify(ctx context.Context, d deps.Deps, in Input, row *metrics.Row, tip st
 			return fmt.Errorf("comment on #%d: %w", n.Number, err)
 		}
 	}
+	method := "squash"
 	if mergeCommits {
-		return line(d, "ready %d merge=commit", len(nodes))
+		method = "commit"
 	}
-	return line(d, "ready %d merge=squash", len(nodes))
+	return line(d, "ready %d merge=%s", len(nodes), method)
 }
 
 func simulate(ctx context.Context, d deps.Deps, in Input, running string, mergeCommits bool, n node, nodes []node) (string, []string, error) {

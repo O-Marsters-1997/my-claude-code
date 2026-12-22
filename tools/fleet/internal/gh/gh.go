@@ -112,22 +112,15 @@ func (Client) PRs(ctx context.Context, base string) ([]PR, error) {
 
 func StackedOn(prs []PR, base string) []PR {
 	reached := map[string]bool{base: true}
-	kept := make([]bool, len(prs))
 	for grew := true; grew; {
 		grew = false
-		for i, p := range prs {
-			if !kept[i] && reached[p.BaseRefName] {
-				kept[i], reached[p.HeadRefName], grew = true, true, true
+		for _, p := range prs {
+			if reached[p.BaseRefName] && !reached[p.HeadRefName] {
+				reached[p.HeadRefName], grew = true, true
 			}
 		}
 	}
-	var out []PR
-	for i, p := range prs {
-		if kept[i] {
-			out = append(out, p)
-		}
-	}
-	return out
+	return slices.DeleteFunc(slices.Clone(prs), func(p PR) bool { return !reached[p.BaseRefName] })
 }
 
 func (Client) MergeCommitAllowed(ctx context.Context) (bool, error) {
