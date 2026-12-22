@@ -13,7 +13,7 @@ import (
 func hotspotsCommand() *cli.Command {
 	return &cli.Command{
 		Name:      "hotspots",
-		Usage:     "print each non-regen path named by 3 or more ready tickets, with their numbers",
+		Usage:     "print each non-regen path named by 3 or more ready tickets, then a stack line per group of tickets sharing a path",
 		ArgsUsage: "<label>",
 		Flags: []cli.Flag{
 			&cli.StringFlag{Name: "repo", Value: ".", Usage: "repository to run in"},

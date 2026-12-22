@@ -69,7 +69,9 @@ func Blockers(issues []gh.Issue) map[int][]int {
 func order(entries []Entry, blockedBy map[int][]int) []Entry {
 	sort.Slice(entries, func(i, j int) bool { return entries[i].Tickets[0] < entries[j].Tickets[0] })
 	owner := map[int]int{}
+	head := map[string]int{}
 	for i, e := range entries {
+		head[e.PR.HeadRefName] = i
 		for _, t := range e.Tickets {
 			owner[t] = i
 		}
@@ -77,6 +79,9 @@ func order(entries []Entry, blockedBy map[int][]int) []Entry {
 	waitsOn := make([]map[int]bool, len(entries))
 	for i, e := range entries {
 		waitsOn[i] = map[int]bool{}
+		if j, ok := head[e.PR.BaseRefName]; ok && e.PR.BaseRefName != "" && j != i {
+			waitsOn[i][j] = true
+		}
 		for _, t := range e.Tickets {
 			for _, b := range blockedBy[t] {
 				if j, ok := owner[b]; ok && j != i {

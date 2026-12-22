@@ -96,6 +96,15 @@ func TestBuildOrder(t *testing.T) {
 	}
 }
 
+func TestBuildStackOrder(t *testing.T) {
+	upper, lower := pr(51, false, 1), pr(52, false, 2)
+	upper.HeadRefName, upper.BaseRefName = "one", "two"
+	lower.HeadRefName, lower.BaseRefName = "two", "feat/demo"
+	if diff := cmp.Diff([]int{52, 51}, numbers(queue.Build([]gh.PR{upper, lower}, nil))); diff != "" {
+		t.Errorf("Build() order (-want +got):\n%s", diff)
+	}
+}
+
 func TestBuildBundleTickets(t *testing.T) {
 	ready := queue.Build([]gh.PR{pr(61, false, 9, 2, 7)}, nil)
 	if diff := cmp.Diff([]int{2, 7, 9}, ready[0].Tickets); diff != "" {

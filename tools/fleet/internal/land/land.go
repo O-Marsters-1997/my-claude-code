@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -127,6 +128,13 @@ func run(ctx context.Context, d deps.Deps, in Input, row *metrics.Row, started *
 			row.TrialConflicts++
 		}
 	}
+	mergeCommits, err := d.GH.MergeCommitAllowed(ctx)
+	if err != nil {
+		return err
+	}
+	if !mergeCommits {
+		rejectForSquash(nodes)
+	}
 	fixed, ok, err := fixMechanical(ctx, d, in, row, nodes)
 	if err != nil || !ok {
 		return err
@@ -137,6 +145,9 @@ func run(ctx context.Context, d deps.Deps, in Input, row *metrics.Row, started *
 		}
 		if nodes, err = analyse(ctx, d, in, tip, entries); err != nil {
 			return err
+		}
+		if !mergeCommits {
+			rejectForSquash(nodes)
 		}
 	}
 
@@ -169,7 +180,7 @@ func run(ctx context.Context, d deps.Deps, in Input, row *metrics.Row, started *
 		row.GateFailures++
 		return line(d, "gate-failed #%d resolver-failed", firstFailed)
 	}
-	return verify(ctx, d, in, row, tip, nodes)
+	return verify(ctx, d, in, row, tip, mergeCommits, nodes)
 }
 
 func assignStatus(nodes []node, resolutions map[int]resolution, prev plan) {
@@ -192,6 +203,8 @@ func assignStatus(nodes []node, resolutions map[int]resolution, prev plan) {
 			}
 		}
 		switch {
+		case n.squashConflict:
+			n.Status = "gate-failed squash-conflict"
 		case resolved && r.Failed:
 			n.Status = "gate-failed resolver-failed"
 		case blocker != 0 && !resolved:
@@ -206,6 +219,16 @@ func assignStatus(nodes []node, resolutions map[int]resolution, prev plan) {
 			n.Status = "ok"
 		}
 		broken[n.Number] = n.Status != "ok" && n.Status != "needs-work"
+	}
+}
+
+func rejectForSquash(nodes []node) {
+	for i := range nodes {
+		n := &nodes[i]
+		crossesPRs := slices.ContainsFunc(n.regenFrom, func(f regenFix) bool { return f.from != n.base })
+		if len(n.PullIn) > 0 || crossesPRs {
+			n.squashConflict, n.NeedsWork, n.regenFrom = true, false, nil
+		}
 	}
 }
 
@@ -224,14 +247,14 @@ func fixMechanical(ctx context.Context, d deps.Deps, in Input, row *metrics.Row,
 	return fixed, true, nil
 }
 
-func verify(ctx context.Context, d deps.Deps, in Input, row *metrics.Row, tip string, nodes []node) error {
+func verify(ctx context.Context, d deps.Deps, in Input, row *metrics.Row, tip string, mergeCommits bool, nodes []node) error {
 	if err := fetch(ctx, d, in.Dir); err != nil {
 		return err
 	}
 	var chain []landedPR
 	running := "origin/" + tip
 	for _, n := range nodes {
-		sha, paths, err := trial.Merge(ctx, d, in.Dir, running, "origin/"+n.Branch)
+		sha, paths, err := simulate(ctx, d, in, running, mergeCommits, n, nodes)
 		if err != nil {
 			return fmt.Errorf("simulate #%d: %w", n.Number, err)
 		}
@@ -278,7 +301,26 @@ func verify(ctx context.Context, d deps.Deps, in Input, row *metrics.Row, tip st
 			return fmt.Errorf("comment on #%d: %w", n.Number, err)
 		}
 	}
-	return line(d, "ready %d", len(nodes))
+	if mergeCommits {
+		return line(d, "ready %d merge=commit", len(nodes))
+	}
+	return line(d, "ready %d merge=squash", len(nodes))
+}
+
+func simulate(ctx context.Context, d deps.Deps, in Input, running string, mergeCommits bool, n node, nodes []node) (string, []string, error) {
+	branch := "origin/" + n.Branch
+	if mergeCommits {
+		return trial.Merge(ctx, d, in.Dir, running, branch)
+	}
+	var from string
+	if slices.ContainsFunc(nodes, func(p node) bool { return p.Branch == n.base }) {
+		out, err := d.Git.Run(ctx, in.Dir, nil, "merge-base", "origin/"+n.base, branch)
+		if err != nil {
+			return "", nil, fmt.Errorf("find where #%d left %s: %w", n.Number, n.base, err)
+		}
+		from = strings.TrimSpace(string(out))
+	}
+	return trial.Squash(ctx, d, in.Dir, running, branch, from)
 }
 
 func compareComment(n node, last pullIn) string {

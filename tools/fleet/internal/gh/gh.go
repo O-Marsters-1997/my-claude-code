@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -54,14 +55,12 @@ func (Client) OpenIssues(ctx context.Context, labels ...string) ([]Issue, error)
 	return issues, nil
 }
 
-func (Client) OpenPRs(ctx context.Context, base string) ([]PR, error) {
-	args := []string{"pr", "list", "--state", "open", "--base", base, "--limit", "200",
-		"--json", "number,headRefName,isDraft,body,createdAt,url"}
-	var prs []PR
-	if err := decode(ctx, &prs, args); err != nil {
-		return nil, fmt.Errorf("list pull requests: %w", err)
+func (c Client) OpenPRs(ctx context.Context, base string) ([]PR, error) {
+	prs, err := c.PRs(ctx, base)
+	if err != nil {
+		return nil, err
 	}
-	return prs, nil
+	return slices.DeleteFunc(prs, func(p PR) bool { return p.State != "OPEN" }), nil
 }
 
 func (Client) OpenPRsAll(ctx context.Context) ([]PR, error) {
@@ -102,13 +101,43 @@ func (Client) Issues(ctx context.Context, label string) ([]Issue, error) {
 }
 
 func (Client) PRs(ctx context.Context, base string) ([]PR, error) {
-	args := []string{"pr", "list", "--state", "all", "--base", base, "--limit", "200",
-		"--json", "number,headRefName,isDraft,body,state,url"}
+	args := []string{"pr", "list", "--state", "all", "--limit", "1000",
+		"--json", "number,headRefName,baseRefName,isDraft,body,state,url,createdAt"}
 	var prs []PR
 	if err := decode(ctx, &prs, args); err != nil {
 		return nil, fmt.Errorf("list pull requests: %w", err)
 	}
-	return prs, nil
+	return StackedOn(prs, base), nil
+}
+
+func StackedOn(prs []PR, base string) []PR {
+	reached := map[string]bool{base: true}
+	kept := make([]bool, len(prs))
+	for grew := true; grew; {
+		grew = false
+		for i, p := range prs {
+			if !kept[i] && reached[p.BaseRefName] {
+				kept[i], reached[p.HeadRefName], grew = true, true, true
+			}
+		}
+	}
+	var out []PR
+	for i, p := range prs {
+		if kept[i] {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func (Client) MergeCommitAllowed(ctx context.Context) (bool, error) {
+	var repo struct {
+		MergeCommitAllowed bool `json:"mergeCommitAllowed"`
+	}
+	if err := decode(ctx, &repo, []string{"repo", "view", "--json", "mergeCommitAllowed"}); err != nil {
+		return false, fmt.Errorf("view repo merge methods: %w", err)
+	}
+	return repo.MergeCommitAllowed, nil
 }
 
 func (Client) MergedPRs(ctx context.Context) ([]PR, error) {

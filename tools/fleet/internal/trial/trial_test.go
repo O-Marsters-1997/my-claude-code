@@ -197,6 +197,52 @@ func TestMerge(t *testing.T) {
 	})
 }
 
+func TestMergeIgnoresMergirafDriver(t *testing.T) {
+	r := base(t)
+	r.git("config", "merge.mergiraf.driver", "true")
+	if err := os.WriteFile(filepath.Join(r.dir, ".git", "info", "attributes"), []byte("* merge=mergiraf\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r.git("switch", "-q", "-c", "a", "main")
+	r.commit("src.txt", "a\n")
+	r.git("switch", "-q", "-c", "b", "main")
+	r.commit("src.txt", "b\n")
+	d := deps.DefaultDeps(&bytes.Buffer{}, &bytes.Buffer{})
+
+	_, paths, err := trial.Merge(context.Background(), d, r.dir, "a", "b")
+	if err != nil || strings.Join(paths, " ") != "src.txt" {
+		t.Errorf("Merge(a, b) = %v, %v; want src.txt to conflict as it would on GitHub", paths, err)
+	}
+}
+
+func TestSquash(t *testing.T) {
+	r := base(t)
+	r.git("switch", "-q", "-c", "parent", "main")
+	r.commit("src.txt", "parent\n")
+	r.git("switch", "-q", "-c", "child", "parent")
+	r.commit("src.txt", "child\n")
+	d := deps.DefaultDeps(&bytes.Buffer{}, &bytes.Buffer{})
+	ctx := context.Background()
+	squashed, _, err := trial.Squash(ctx, d, r.dir, "main", "parent", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("unstacked child conflicts with its squashed parent", func(t *testing.T) {
+		_, paths, err := trial.Squash(ctx, d, r.dir, squashed, "child", "")
+		if err != nil || strings.Join(paths, " ") != "src.txt" {
+			t.Errorf("Squash = %v, %v; want src.txt to conflict", paths, err)
+		}
+	})
+
+	t.Run("stacked child replays cleanly", func(t *testing.T) {
+		sha, paths, err := trial.Squash(ctx, d, r.dir, squashed, "child", "parent")
+		if err != nil || len(paths) != 0 || sha == "" {
+			t.Errorf("Squash = %q, %v, %v; want a commit", sha, paths, err)
+		}
+	})
+}
+
 func TestRunBadRef(t *testing.T) {
 	r := base(t)
 	var out bytes.Buffer
