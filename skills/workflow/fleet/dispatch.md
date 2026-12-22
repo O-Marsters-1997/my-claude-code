@@ -27,9 +27,18 @@ measured route PR cannot go green while it waits on drift that belongs to no tic
 Report each split and each hold. `fleet reconcile` promotes the held tickets once their blocker
 closes.
 
+Then, after any split and even when `state.md` exists, run `fleet hotspots "<label>"`. Keep its
+output for the report. It prints `none`, or:
+
+- `<path> #<N> #<N> #<N>...`: a hotspot, a path named by three or more ready tickets.
+- `stack #<N> #<N>...`: tickets that name the same file, directly or through each other. They are
+  stacked in the order printed, first at the bottom (see Stacks). A ticket on no `stack` line runs
+  in parallel.
+
 If `<scratchpad>/fleet/state.md` exists and its label matches, reconcile already chose each
-ticket's base and worked example. Take those as given and skip to step 2, keeping only the
-inline check below. A `state.md` for a different label is stale; ignore it.
+ticket's base and worked example. Take those as given (a stacked ticket's base still comes from
+its stack) and skip to step 2, keeping only the inline check below. A `state.md` for a different
+label is stale; ignore it.
 
 Otherwise, for each ticket, decide: inline, bundle or dispatch. A ticket is **tiny** when it
 carries `size:xs`, or is a single-file change with no schema or API change and no new tests
@@ -40,17 +49,16 @@ beyond one case.
 - **Bundle.** Two or more tiny tickets go to one subagent in one worktree, worked in sequence
   with one commit each, on the bundle branch (see Shared conventions in SKILL.md). One spawn
   and one review instead of one per ticket.
-- **Everything else.** Dispatch every ready ticket in parallel off `feat/<slug>`. Shared files
-  never chain. Real dependencies live in `## Blocked by`, so a ready ticket is never waiting on
+- **Everything else.** Dispatch every ready ticket in parallel off `feat/<slug>`, except stack
+  members. Real dependencies live in `## Blocked by`, so a ready ticket is never waiting on
   another: one that needs another ready ticket's code is held and reported as a ticket bug.
 
-Then run `fleet hotspots "<label>"` and keep its output for the report. Each line is a path
-named by three or more ready tickets and their numbers (`none` when there are no hotspots). It
-changes no scheduling: every ticket still dispatches in parallel.
+A ticket on a `stack` line is never inlined or bundled.
 
 ## 1b. Ensure the feature branch
 
-Every PR in this wave targets `feat/<slug>`. Create it from `main` if it doesn't exist yet:
+Every PR in this wave targets `feat/<slug>`, or the branch below it in its stack. Create
+`feat/<slug>` from `main` if it doesn't exist yet:
 
 ```bash
 git ls-remote --exit-code --heads origin "feat/<slug>" >/dev/null \
@@ -96,12 +104,31 @@ lookup default to general-purpose; it costs as much as the implementation.
 All worktree work goes through `tp` (see the treepad skill), never `git worktree`. `tp new`
 also syncs the local configs a bare worktree lacks.
 
+**Merge setup.** Once per wave, from the repo root. Both settings are shared by every worktree of
+the repo, the primary checkout included:
+
+```bash
+git config rerere.enabled true
+if command -v mergiraf >/dev/null; then
+  git config merge.mergiraf.name mergiraf
+  git config merge.mergiraf.driver 'mergiraf merge --git %O %A %B -s %S -x %X -y %Y -p %P -l %L'
+  attrs="$(git rev-parse --git-common-dir)/info/attributes"
+  mkdir -p "$(dirname "$attrs")"
+  grep -qs 'merge=mergiraf' "$attrs" || mergiraf languages --gitattributes >>"$attrs"
+else
+  echo "mergiraf missing"
+fi
+```
+
+`mergiraf missing` does not stop dispatch. Say so in the report, with
+https://mergiraf.org/installation.html.
+
 **Name.** The ticket branch, `issue-<N>/<short-title>`, or the bundle branch for a bundle (see
 Shared conventions in SKILL.md).
 
 **Create.** One per dispatched ticket, capturing the path (`tp new` cannot cd for you). Fetch first
 so the base is never stale and the subagent has no reason to reset its branch. Create every
-worktree up front from `origin/feat/<slug>`:
+unstacked worktree, and the bottom of each stack, up front from `origin/feat/<slug>`:
 
 ```bash
 git fetch origin
@@ -119,6 +146,34 @@ or `tp status --json` to reach an existing worktree, not `cd` or `git -C` on a g
 **Scratch dir.** Create one per dispatched ticket (`mkdir -p <scratchpad>/fleet/<N>`). The
 prompt passes its absolute path.
 
+## Stacks
+
+Stacks run beside each other and beside the unstacked tickets. Within a stack, one ticket runs at a
+time. Each ticket above the bottom starts only after the one below returned `done` with
+`reviewed=yes` (and, with `ci = "async"`, its checks are green):
+
+1. Squash the branch below to one commit, so a later rebase replays one commit. `<its base>` is
+   what its PR targets:
+
+   ```bash
+   tp exec <below> -- sh -c 'git fetch origin && git reset -q --soft "$(git merge-base HEAD origin/<its base>)" && git commit -q -m "<issue title>" -m "Closes #<N below>" && git push --force-with-lease origin <below>'
+   ```
+
+2. `git fetch origin`, then create the next worktree with `--base "origin/<below>"`. Its prompt has
+   `Base: <below>`, so its PR targets the branch below.
+
+A blocked ticket holds every ticket above it: leave them `ready` and report them as held.
+
+When a stack's last ticket returns, squash it the same way and link the stack on GitHub, bottom
+first (skip a stack that ended with one PR):
+
+```bash
+gh stack link --base "feat/<slug>" <bottom branch> ... <top branch>
+```
+
+If `gh stack` is not installed, report `gh extension install github/gh-stack` and the branches to
+link. The PRs already target each other.
+
 ## 4. Write the dispatch prompt
 
 Every prompt has the same shape, so the cached prefix stays identical across the batch.
@@ -130,7 +185,7 @@ Run /implement for issue #<N> in worktree <path>, branch issue-<N>/<short-title>
 Brief: <scratchpad>/fleet/brief.md (use only the absolute paths in it and here)
 Worked example: <merged PR of the previous wave, if any>
 Files to touch: <exact absolute paths, from the ticket, ADR table or CONTEXT.md>
-Base: feat/<slug>
+Base: <feat/<slug>, or the branch below in a stack>
 Regen: <the repo's `Fleet` section in CLAUDE.md: generated paths and command, or none>
 Size: <xs|s|unsized, from the ticket's size:* label>
 Scratch dir: <scratchpad>/fleet/<N>/ (write every flag, log and temp file here, never /tmp)
@@ -180,8 +235,9 @@ Report to the user:
 - the PRs as a numbered list in issue order, one PR per line
   (`1. #151 issue-142/stuck-scrape-run`);
 - the blocked tickets with their reason, and any held ticket as a ticket bug;
+- each stack, bottom first, and `mergiraf missing` if the merge setup printed it;
 - each hotspot from `fleet hotspots`, with its ticket numbers and a suggested refactor ticket
-  that would split the shared file (omit the section when the output was `none`).
+  that would split the shared file (omit the section when there was none).
 
 Once every PR is open, run `fleet land "<label>" --check`. It reads CI and simulates merging the
 PRs in order, drafts included, without spawning anything or pushing, and prints one word. End the
@@ -189,9 +245,11 @@ report by telling the user to review each PR, then:
 
 - `land`: a PR conflicts now or after an earlier PR merges, or CI is red. Recommend
   `/fleet land <label>` before they merge anything, so every PR can merge in order without
-  conflicts. Land never merges; the user squash-merges each PR into `feat/<slug>` themselves.
+  conflicts. Land never merges; the user merges the PRs themselves, with the method land names.
 - `reconcile`: nothing needs preparing. Recommend merging the PRs in order, then
-  `/fleet reconcile <label>`.
+  `/fleet reconcile <label>`. A stack is marked ready and squash-merged from the bottom up with
+  `gh stack merge <PR> --squash`, which merges every PR up to `<PR>`. GitHub documents that it
+  rebases the rest of the stack. If it does not, `/fleet land <label>` is the fallback.
 
 A non-zero exit is an error (for example `feat/<slug>` missing, or tickets whose PRs target
 another base): show its stderr and stop.

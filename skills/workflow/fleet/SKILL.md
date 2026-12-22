@@ -3,7 +3,8 @@ name: fleet
 description: >
   Run a batch of tickets through parallel worktrees, wave by wave. Two subcommands:
   `/fleet dispatch <label>` fans /implement out across the ready tickets carrying that feature
-  label, one subagent per ticket, all in parallel off the feature branch;
+  label, one subagent per ticket, in parallel off the feature branch, with tickets that name the
+  same file built in turn as a `gh stack`;
   `/fleet land <label>` prepares the wave's PRs (drafts included) so the user can merge them in
   order without conflicts, fixing red CI and conflicts with one subagent per PR, and never merges;
   `/fleet reconcile <label>` runs after a wave has merged, closes the done tickets, promotes the
@@ -47,8 +48,8 @@ Both halves rely on these, so they are defined once here.
   working; otherwise strip any leading `project:` and the label is `project:<slug>`.
 - **Feature branch.** `feat/<slug>`, where `<slug>` is the label without its `project:` prefix
   (a label with no prefix, like `sweep-YYYY-MM-DD`, is its own slug), since git forbids `:` in
-  ref names. Every ticket PR targets it, never `main`, so several features can run in parallel
-  without touching each other. When the feature's tickets are all done, reconcile opens one PR
+  ref names. Every ticket PR targets it, or the ticket branch below it in a stack, never `main`, so
+  several features can run in parallel without touching each other. When the feature's tickets are all done, reconcile opens one PR
   merging `feat/<slug>` into `main`.
 - **Fleet section.** A repo's CLAUDE.md may carry a `Fleet` section listing its generated,
   committed paths (minified CSS, goldens) and the command that rebuilds them. Those files conflict

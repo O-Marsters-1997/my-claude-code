@@ -97,7 +97,9 @@ gh pr create --base main --head "feat/<slug>" --title "<title>" --body "<body>"
 
 It is not a draft: every ticket in it already passed review on its own PR. Tell the user to merge
 it with rebase-and-merge, so `main` reads as one commit per ticket (each ticket PR was squashed
-into `feat/<slug>`).
+into `feat/<slug>`). If `git log --merges origin/main..origin/feat/<slug>` prints anything, ticket
+PRs were merged with merge commits: tell them to use a merge commit, since a rebase drops the
+conflict resolutions.
 
 ## 5. Suggest a design sync
 
