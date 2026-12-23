@@ -51,12 +51,20 @@ func TestRun(t *testing.T) {
 		{
 			name:   "three tickets make a hotspot",
 			issues: []gh.Issue{ticket(3, "a/x.go"), ticket(1, "a/x.go", "b.go"), ticket(2, "./a/x.go")},
-			want:   "a/x.go #1 #2 #3\n",
+			want:   "a/x.go #1 #2 #3\nstack #1 #2 #3\n",
 		},
 		{
-			name:   "two tickets are not enough",
-			issues: []gh.Issue{ticket(1, "a/x.go"), ticket(2, "a/x.go")},
-			want:   "none\n",
+			name:   "two tickets stack without being a hotspot",
+			issues: []gh.Issue{ticket(2, "a/x.go"), ticket(1, "a/x.go")},
+			want:   "stack #1 #2\n",
+		},
+		{
+			name: "shared tickets join stacks and unrelated ones stay apart",
+			issues: []gh.Issue{
+				ticket(1, "a.go"), ticket(2, "b.go"), ticket(3, "a.go", "b.go"),
+				ticket(4, "c.go"), ticket(5, "c.go"), ticket(6, "d.go"),
+			},
+			want: "stack #1 #2 #3\nstack #4 #5\n",
 		},
 		{
 			name:   "regen globs are excluded",
@@ -82,7 +90,7 @@ func TestRun(t *testing.T) {
 		},
 		{
 			name:   "duplicate mention in one ticket counts once",
-			issues: []gh.Issue{ticket(1, "a.go", "a.go"), ticket(2, "a.go")},
+			issues: []gh.Issue{ticket(1, "a.go", "a.go")},
 			want:   "none\n",
 		},
 	}

@@ -75,6 +75,7 @@ type wave struct {
 	pending    map[int]int
 	checkCalls int
 	plan       string
+	squashOnly bool
 }
 
 func newWave(t *testing.T) *wave {
@@ -140,6 +141,25 @@ func (w *wave) Checks(_ context.Context, number int) ([]gh.Check, error) {
 func (w *wave) CommentPR(_ context.Context, number int, body string) error {
 	w.comments = append(w.comments, fmt.Sprintf("#%d %s", number, body))
 	return nil
+}
+
+func (w *wave) MergeCommitAllowed(context.Context) (bool, error) { return !w.squashOnly, nil }
+
+func (w *wave) stackPR(number, parent int, file, content string) {
+	w.t.Helper()
+	branch := fmt.Sprintf("issue-%d/pr", number)
+	below := fmt.Sprintf("issue-%d/pr", parent)
+	git(w.t, w.work, "fetch", "-q", "origin")
+	git(w.t, w.work, "checkout", "-q", "-B", branch, "origin/"+below)
+	write(w.t, w.work, file, content)
+	git(w.t, w.work, "add", "-A")
+	git(w.t, w.work, "commit", "-q", "-m", "pr "+file)
+	git(w.t, w.work, "push", "-q", "origin", branch)
+	w.prs = append(w.prs, gh.PR{
+		Number: number, HeadRefName: branch, BaseRefName: below,
+		Body: fmt.Sprintf("Closes #%d\n", number),
+		URL:  fmt.Sprintf("https://example.test/o/r/pull/%d", number),
+	})
 }
 
 func (w *wave) Run(ctx context.Context, dir, command string) ([]byte, error) {
@@ -270,8 +290,8 @@ func TestRun(t *testing.T) {
 		if diff := cmp.Diff([]string{"#10", "#11", "#12", "ready"}, order); diff != "" {
 			t.Errorf("Run() lines (-want +got):\n%s", diff)
 		}
-		if !strings.HasSuffix(out, "ready 3") {
-			t.Errorf("Run() = %q, want it to end ready 3", out)
+		if !strings.HasSuffix(out, "ready 3 merge=commit") {
+			t.Errorf("Run() = %q, want it to end ready 3 merge=commit", out)
 		}
 		if got := w.tipSHA(); got != before {
 			t.Errorf("feat/demo moved from %s to %s", before, got)
@@ -329,8 +349,8 @@ func TestRun(t *testing.T) {
 		w.subagentMerges(11, 10, "shared.txt", "one\ntwo\n")
 
 		got := w.runLast(land.Input{Resolved: []string{"#11 resolved append /r/11.md"}})
-		if got != "ready 2" {
-			t.Fatalf("second Run() = %q, want ready 2", got)
+		if got != "ready 2 merge=commit" {
+			t.Fatalf("second Run() = %q, want ready 2 merge=commit", got)
 		}
 		want := "compare/issue-10/pr...issue-11/pr"
 		if len(w.comments) != 1 || !strings.HasPrefix(w.comments[0], "#11 ") || !strings.Contains(w.comments[0], want) {
@@ -379,8 +399,8 @@ func TestRun(t *testing.T) {
 			t.Errorf("Run() = %q, want gate-failed #10 ci-red", got)
 		}
 		w.checks[10] = []gh.Check{{Name: "lint", Bucket: "pass"}}
-		if got := w.runLast(resolved); got != "ready 1" {
-			t.Errorf("Run() = %q, want ready 1", got)
+		if got := w.runLast(resolved); got != "ready 1 merge=commit" {
+			t.Errorf("Run() = %q, want ready 1 merge=commit", got)
 		}
 	})
 
@@ -389,8 +409,8 @@ func TestRun(t *testing.T) {
 		w.addPR(10, false, "a.txt", "a\n")
 		w.pending[10] = 2
 		got := w.runLast(land.Input{CIPoll: time.Millisecond, CITimeout: 5 * time.Second})
-		if got != "ready 1" {
-			t.Errorf("Run() = %q, want ready 1", got)
+		if got != "ready 1 merge=commit" {
+			t.Errorf("Run() = %q, want ready 1 merge=commit", got)
 		}
 		if w.checkCalls != 3 {
 			t.Errorf("Checks called %d times, want 3", w.checkCalls)
@@ -424,8 +444,8 @@ func TestRun(t *testing.T) {
 		regen := map[string]string{"golden/**": regenAll}
 
 		got := w.runLast(land.Input{Regen: regen, PrePush: []string{"echo gate >> " + w.log}})
-		if got != "ready 2" {
-			t.Fatalf("Run() = %q, want ready 2", got)
+		if got != "ready 2 merge=commit" {
+			t.Fatalf("Run() = %q, want ready 2 merge=commit", got)
 		}
 		if diff := cmp.Diff([]string{"gate"}, w.logged()); diff != "" {
 			t.Errorf("pre_push runs (-want +got):\n%s", diff)
@@ -464,6 +484,62 @@ func TestRun(t *testing.T) {
 		got := w.runLast(land.Input{Regen: map[string]string{"golden/**": regenAll}})
 		if want := "regen-stale golden/out.txt"; got != want {
 			t.Errorf("Run() = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("a squash-only repo pushes no regen into a stacked PR that a rebase would drop", func(t *testing.T) {
+		w := newWave(t)
+		w.squashOnly = true
+		w.withGolden()
+		w.addGoldenPR(10, "a")
+		w.stackPR(11, 10, "golden/out.txt", "child\n")
+		git(t, w.work, "checkout", "-q", "issue-10/pr")
+		write(t, w.work, "golden/out.txt", "parent moved\n")
+		git(t, w.work, "commit", "-qam", "parent moves")
+		git(t, w.work, "push", "-q", "origin", "issue-10/pr")
+		before := gitOut(t, w.work, "rev-parse", "origin/issue-11/pr")
+
+		got := w.runLast(land.Input{Regen: map[string]string{"golden/**": regenAll}})
+		if want := "gate-failed #11 squash-conflict"; got != want {
+			t.Errorf("Run() = %q, want %q", got, want)
+		}
+		git(t, w.work, "fetch", "-q", "origin")
+		if after := gitOut(t, w.work, "rev-parse", "origin/issue-11/pr"); after != before {
+			t.Errorf("issue-11/pr moved from %s to %s", before, after)
+		}
+	})
+
+	t.Run("a stacked wave is ready to squash bottom-up", func(t *testing.T) {
+		w := newWave(t)
+		w.squashOnly = true
+		w.addPR(10, false, "shared.txt", "one\n")
+		w.stackPR(11, 10, "shared.txt", "two\n")
+		w.stackPR(12, 11, "shared.txt", "three\n")
+		if got := w.runLast(land.Input{}); got != "ready 3 merge=squash" {
+			t.Errorf("Run() = %q, want ready 3 merge=squash", got)
+		}
+	})
+
+	t.Run("a squash-only repo is never ready for a pulled-in PR", func(t *testing.T) {
+		w := newWave(t)
+		w.squashOnly = true
+		w.addPR(10, false, "shared.txt", "one\n")
+		w.addPR(11, false, "shared.txt", "two\n")
+		w.subagentMerges(11, 10, "shared.txt", "one\ntwo\n")
+
+		got := w.runLast(land.Input{Resolved: []string{"#11 resolved append /r/11.md"}})
+		if strings.HasPrefix(got, "ready") {
+			t.Errorf("Run() = %q, want not ready: squashing #10 brings the conflict back", got)
+		}
+	})
+
+	t.Run("a squash-only repo spawns no subagent it cannot use", func(t *testing.T) {
+		w := newWave(t)
+		w.squashOnly = true
+		w.addPR(10, false, "shared.txt", "one\n")
+		w.addPR(11, false, "shared.txt", "two\n")
+		if got := w.runLast(land.Input{}); got != "gate-failed #11 squash-conflict" {
+			t.Errorf("Run() = %q, want gate-failed #11 squash-conflict", got)
 		}
 	})
 

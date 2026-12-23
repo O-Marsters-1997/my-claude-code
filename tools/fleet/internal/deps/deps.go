@@ -27,6 +27,7 @@ type GH interface {
 	IssueClosed(ctx context.Context, number int) (bool, error)
 	MoveStatus(ctx context.Context, number int, from, to string) error
 	CloseIssue(ctx context.Context, number int) error
+	MergeCommitAllowed(ctx context.Context) (bool, error)
 }
 
 type Shell interface {

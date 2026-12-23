@@ -69,6 +69,14 @@ func TestBuildOrder(t *testing.T) {
 			want:   []int{51, 52},
 		},
 		{
+			name: "a stacked PR lands after the one below it",
+			prs: []gh.PR{
+				{Number: 51, Body: "Closes #1", HeadRefName: "one", BaseRefName: "two"},
+				{Number: 52, Body: "Closes #2", HeadRefName: "two", BaseRefName: "feat/demo"},
+			},
+			want: []int{52, 51},
+		},
+		{
 			name: "bundle sorts by its lowest number",
 			prs:  []gh.PR{pr(60, false, 4), pr(61, false, 9, 2, 7), pr(62, false, 3)},
 			want: []int{61, 62, 60},

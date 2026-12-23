@@ -36,7 +36,9 @@ type node struct {
 	NeedsWork     bool     `json:"needs_work"`
 	Status        string   `json:"status"`
 
-	regenFrom []regenFix
+	base           string
+	squashConflict bool
+	regenFrom      []regenFix
 }
 
 type regenFix struct {
@@ -110,7 +112,7 @@ func analyse(ctx context.Context, d deps.Deps, in Input, tip string, entries []q
 	nodes := make([]node, 0, len(entries))
 	needsWork := map[int]bool{}
 	for _, e := range entries {
-		n := node{Number: e.PR.Number, Branch: e.PR.HeadRefName, URL: e.PR.URL, Draft: e.PR.IsDraft}
+		n := node{Number: e.PR.Number, Branch: e.PR.HeadRefName, URL: e.PR.URL, Draft: e.PR.IsDraft, base: e.PR.BaseRefName}
 		var err error
 		if n.CI, n.FailingChecks, err = waitCI(ctx, d, in, e.PR.Number); err != nil {
 			return nil, err

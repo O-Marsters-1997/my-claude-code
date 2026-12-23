@@ -29,13 +29,26 @@ line:
   of every PR it pulls in have returned, so it merges their final tips. PRs with no pull-in
   relation run in parallel. If a pulled-in PR's subagent returns `failed`, do not start the
   dependent PR's subagent. Then re-run `fleet land` with every return line as `--resolved`.
-- `ready <n>`: the final ordered simulation is conflict-free and the suite is green on it. Tell the
-  user the order to squash-merge the PRs into `feat/<slug>`, and that `/fleet reconcile <label>`
-  follows. Land has already commented a compare link on each PR that pulled in earlier ones, so
-  its diff shows only its own changes.
+- `ready <n> merge=commit|squash`: the final ordered simulation, under that merge method, is
+  conflict-free and the suite is green on it. Tell the user the merge order and the method, and
+  that `/fleet reconcile <label>` follows. Never suggest the other method.
+  - `merge=commit` (the repo allows merge commits): `gh pr merge <PR> --merge`, a stack with
+    `gh stack merge <top PR> --merge`. Squashing drops the ancestry land built, so the conflicts
+    return.
+  - `merge=squash` (merge commits are off): `gh pr merge <PR> --squash`, a stack with
+    `gh stack merge <top PR> --squash`.
+
+  A stacked PR (its base is not `feat/<slug>`) is merged only with `gh stack merge`, the whole
+  stack at once: `gh pr merge` would merge it into the branch below. Link an unlinked stack first
+  with `gh stack link --base feat/<slug> <branches, bottom first>`.
+
+  Land has already commented a compare link on each PR that pulled in earlier ones, so its diff
+  shows only its own changes.
 - `gate-failed #<PR> <reason>`: `<reason>` is `resolver-failed`, `ci-red` (still red after its
   subagent), `ci-pending` (checks did not finish within `--ci-timeout`; re-run later) or
-  `conflicts-remain`. Name the PR and the reason, list the PRs the plan shows as `blocked-by` it,
+  `conflicts-remain` or `squash-conflict` (the repo only squash-merges and this PR's conflict cannot
+  be fixed by merging branches: rebase it onto the branch below if it is stacked, otherwise stack
+  it with `gh stack` or merge the earlier PR first and rebase). Name the PR and the reason, list the PRs the plan shows as `blocked-by` it,
   and hand them to the user. No retries and no second subagent. Reconcile is still next.
 - `gate-failed #<PR> <cmd>`: any other text after the PR is a `pre_push` command: a
   regenerate-only fix failed it before anything was pushed. No per-PR lines precede it. Report it
