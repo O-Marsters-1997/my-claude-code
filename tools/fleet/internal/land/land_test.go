@@ -487,6 +487,28 @@ func TestRun(t *testing.T) {
 		}
 	})
 
+	t.Run("a squash-only repo pushes no regen into a stacked PR that a rebase would drop", func(t *testing.T) {
+		w := newWave(t)
+		w.squashOnly = true
+		w.withGolden()
+		w.addGoldenPR(10, "a")
+		w.stackPR(11, 10, "golden/out.txt", "child\n")
+		git(t, w.work, "checkout", "-q", "issue-10/pr")
+		write(t, w.work, "golden/out.txt", "parent moved\n")
+		git(t, w.work, "commit", "-qam", "parent moves")
+		git(t, w.work, "push", "-q", "origin", "issue-10/pr")
+		before := gitOut(t, w.work, "rev-parse", "origin/issue-11/pr")
+
+		got := w.runLast(land.Input{Regen: map[string]string{"golden/**": regenAll}})
+		if want := "gate-failed #11 squash-conflict"; got != want {
+			t.Errorf("Run() = %q, want %q", got, want)
+		}
+		git(t, w.work, "fetch", "-q", "origin")
+		if after := gitOut(t, w.work, "rev-parse", "origin/issue-11/pr"); after != before {
+			t.Errorf("issue-11/pr moved from %s to %s", before, after)
+		}
+	})
+
 	t.Run("a stacked wave is ready to squash bottom-up", func(t *testing.T) {
 		w := newWave(t)
 		w.squashOnly = true

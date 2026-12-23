@@ -225,8 +225,9 @@ func assignStatus(nodes []node, resolutions map[int]resolution, prev plan) {
 func rejectForSquash(tip string, nodes []node) {
 	for i := range nodes {
 		n := &nodes[i]
-		crossesPRs := slices.ContainsFunc(n.regenFrom, func(f regenFix) bool { return f.from != tip && f.from != n.base })
-		if len(n.PullIn) > 0 || crossesPRs {
+		onStack := stacked(*n, nodes)
+		lost := slices.ContainsFunc(n.regenFrom, func(f regenFix) bool { return onStack || f.from != tip })
+		if len(n.PullIn) > 0 || lost {
 			n.squashConflict, n.NeedsWork, n.regenFrom = true, false, nil
 		}
 	}
@@ -314,7 +315,7 @@ func simulate(ctx context.Context, d deps.Deps, in Input, running string, mergeC
 		return trial.Merge(ctx, d, in.Dir, running, branch)
 	}
 	var from string
-	if slices.ContainsFunc(nodes, func(p node) bool { return p.Branch == n.base }) {
+	if stacked(n, nodes) {
 		out, err := d.Git.Run(ctx, in.Dir, nil, "merge-base", "origin/"+n.base, branch)
 		if err != nil {
 			return "", nil, fmt.Errorf("find where #%d left %s: %w", n.Number, n.base, err)
@@ -322,6 +323,10 @@ func simulate(ctx context.Context, d deps.Deps, in Input, running string, mergeC
 		from = strings.TrimSpace(string(out))
 	}
 	return trial.Squash(ctx, d, in.Dir, running, branch, from)
+}
+
+func stacked(n node, nodes []node) bool {
+	return slices.ContainsFunc(nodes, func(p node) bool { return p.Branch == n.base })
 }
 
 func compareComment(n node, last pullIn) string {

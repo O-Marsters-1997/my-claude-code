@@ -77,7 +77,7 @@ func openUntilLanded(prs []gh.PR) []gh.PR {
 				break
 			}
 			if p.State == "MERGED" && q.State != "MERGED" {
-				out[i].State = "OPEN"
+				out[i].State = q.State
 				break
 			}
 			base = q.BaseRefName

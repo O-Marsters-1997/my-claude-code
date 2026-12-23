@@ -161,6 +161,9 @@ time. Each ticket above the bottom starts only after the one below returned `don
    tp exec <below> -- sh -c 'old=$(git rev-parse HEAD) && git reset -q --soft "$(git merge-base HEAD origin/<its base>)" && { gh issue view <N below> --json title --jq .title && printf "\nCloses #<N below>\n"; } | git commit -q -F - && git push --force-with-lease="<below>:$old" origin <below>'
    ```
 
+   If it fails after the reset, run `tp exec <below> -- git reset --hard origin/<below>` and then
+   the command again.
+
 2. `git fetch origin`, then create the next worktree with `--base "origin/<below>"`. Its prompt has
    `Base: <below>`, so its PR targets the branch below.
 
@@ -249,10 +252,12 @@ report by telling the user to review each PR, then:
   `/fleet land <label>` before they merge anything, so every PR can merge in order without
   conflicts. Land never merges; the user merges the PRs themselves, with the method land names.
 - `reconcile`: nothing needs preparing. Recommend merging the PRs in order, then
-  `/fleet reconcile <label>`. A stack is marked ready and squash-merged from the bottom up with
-  `gh stack merge <PR> --squash` (`--merge` if the repo has squash merges off), which merges every
-  PR up to `<PR>`. Never `gh pr merge` on a stacked PR: it merges into the branch below. GitHub
-  documents that it rebases the rest of the stack. If it does not, `/fleet land <label>` is the fallback.
+  `/fleet reconcile <label>`. A stack is marked ready and squash-merged with
+  `gh stack merge <top PR> --squash` (`--merge` if the repo has squash merges off), which merges
+  the whole stack from the bottom up. Land never ran, so there is no merge ancestry to keep. Never
+  `gh pr merge` on a stacked PR: it merges into the branch below. After a partial merge GitHub
+  documents that it rebases the rest of the stack. If it does not, `/fleet land <label>` is the
+  fallback.
 
 A non-zero exit is an error (for example `feat/<slug>` missing, or tickets whose PRs target
 another base): show its stderr and stop.
