@@ -46,9 +46,9 @@ line:
   shows only its own changes.
 - `gate-failed #<PR> <reason>`: `<reason>` is `resolver-failed`, `ci-red` (still red after its
   subagent), `ci-pending` (checks did not finish within `--ci-timeout`; re-run later) or
-  `conflicts-remain` or `squash-conflict` (the repo only squash-merges and this PR conflicts with
-  an earlier one, which merging branches cannot fix: stack them with `gh stack`, or merge the
-  earlier PR first and rebase this one). Name the PR and the reason, list the PRs the plan shows as `blocked-by` it,
+  `conflicts-remain` or `squash-conflict` (the repo only squash-merges and this PR's conflict cannot
+  be fixed by merging branches: rebase it onto the branch below if it is stacked, otherwise stack
+  it with `gh stack` or merge the earlier PR first and rebase). Name the PR and the reason, list the PRs the plan shows as `blocked-by` it,
   and hand them to the user. No retries and no second subagent. Reconcile is still next.
 - `gate-failed #<PR> <cmd>`: any other text after the PR is a `pre_push` command: a
   regenerate-only fix failed it before anything was pushed. No per-PR lines precede it. Report it

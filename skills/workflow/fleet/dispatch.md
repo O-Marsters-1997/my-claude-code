@@ -161,8 +161,9 @@ time. Each ticket above the bottom starts only after the one below returned `don
    tp exec <below> -- sh -c 'old=$(git rev-parse HEAD) && git reset -q --soft "$(git merge-base HEAD origin/<its base>)" && { gh issue view <N below> --json title --jq .title && printf "\nCloses #<N below>\n"; } | git commit -q -F - && git push --force-with-lease="<below>:$old" origin <below>'
    ```
 
-   If it fails after the reset, run `tp exec <below> -- git reset --hard origin/<below>` and then
-   the command again.
+   If it fails after the reset, undo it with `tp exec <below> -- git reset --soft ORIG_HEAD`,
+   which keeps every commit and edit. A rejected lease means the branch on origin is not at that
+   commit: find out why before retrying.
 
 2. `git fetch origin`, then create the next worktree with `--base "origin/<below>"`. Its prompt has
    `Base: <below>`, so its PR targets the branch below.

@@ -191,6 +191,11 @@ func TestStackedPRMergedOnlyIntoItsParentStaysOpen(t *testing.T) {
 	if diff := cmp.Diff([]string{"in-review/open", "in-review/open"}, got); diff != "" {
 		t.Errorf("statuses (-want +got):\n%s", diff)
 	}
+
+	f.prs[0].State = "CLOSED"
+	if res := run(t, f); !strings.Contains(res.log, "closed-unmerged #2") {
+		t.Errorf("log lacks closed-unmerged #2 once the branch below is closed:\n%s", res.log)
+	}
 }
 
 func TestBundleAndBranchNameMatching(t *testing.T) {
